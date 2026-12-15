@@ -157,6 +157,13 @@ export function cardCopy(page: SitePage, summary: string) {
 }
 
 export function readingBlocks(page: SitePage): SiteBlock[] {
+  // The imported statement in the hosted CMS predates the toolbar's feedback link.
+  if (page.pageType === "accessibility" && !page.blocks.some(b => b.anchorIds.includes("accessibility-feedback"))) {
+    const feedback = page.blocks.find(b => b.type === "heading" && b.text.trim() === "דיווח על תוכן לא נגיש");
+    if (feedback) return page.blocks.map(b =>
+      b === feedback ? { ...b, anchorIds: [...b.anchorIds, "accessibility-feedback"] } : b,
+    );
+  }
   if (page.pageType === "about") {
     const seen = new Set<string>();
     return page.blocks.filter((b) => {

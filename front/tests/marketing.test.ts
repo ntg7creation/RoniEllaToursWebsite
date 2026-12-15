@@ -4,6 +4,7 @@ import { LocalContentRepository } from '../../back/src/content-repository.js';
 import { archiveRedirectLocation } from '@roniella/shared/archive-urls';
 import { itineraryDayCount } from '@roniella/shared/tour-schedule';
 import { editableSections, scheduledBlocks } from '../app/components/editor-sections.js';
+import { readingBlocks } from '../app/components/content-sections.js';
 import { pageView } from '../app/server/page-view.server.js';
 import { buildPageSeo } from '../app/server/seo.server.js';
 
@@ -48,6 +49,19 @@ test('imported blog archives list each linked public article in source order and
   const publicPages = site.pages.filter(page => page.id !== blog.cards[0]!.pageId);
   const duplicate = { ...category, blocks: [...category.blocks, ...category.blocks] };
   assert.deepEqual(pageView({ ...site, pages: publicPages }, duplicate).page.cards, blog.cards.slice(1));
+});
+
+test('the feedback shortcut works with the imported and current accessibility statements', async () => {
+  const site = await (await LocalContentRepository.load()).getPublicContent();
+  const statement = site.pages.find(page => page.pageType === 'accessibility')!;
+  const legacy = { ...statement, blocks: [
+    { type: 'heading' as const, level: 2 as const, text: 'דיווח על תוכן לא נגיש', anchorIds: ['existing'], links: [] },
+  ] };
+  const blocks = readingBlocks(legacy);
+  assert.deepEqual(blocks[0]!.anchorIds, ['existing', 'accessibility-feedback']);
+  assert.deepEqual(legacy.blocks[0]!.anchorIds, ['existing']);
+  assert.equal(readingBlocks({ ...statement, blocks: [...legacy.blocks, ...statement.blocks] })
+    .filter(block => block.anchorIds.includes('accessibility-feedback')).length, 1);
 });
 
 test('verified WordPress query forms reach the final English URL in one redirect',async()=>{
