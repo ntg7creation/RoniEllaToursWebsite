@@ -19,6 +19,7 @@
     "@roniella/shared": "0.1.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.118.0",
+    "@vercel/analytics": "2.0.1",
     "accessibility": "6.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

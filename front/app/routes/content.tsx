@@ -14,6 +14,7 @@ import { Breadcrumbs, SiteLayout } from "../components/layout";
 import { ArchivePageContent } from "../components/archive-content";
 import { ErrorPage } from "../components/error-page";
 import { SiteContentProvider } from "../components/site-content-context";
+import { WebAnalytics } from "../components/web-analytics";
 import { generatedPageMiddleware, publicContentContext } from "../server/generated-pages.server";
 import {callbackCountries} from "@roniella/shared/callback";
 import { AdminEditButton, AdminManageButton, AdminPageTools, EditingPageProvider, BlockPositions } from "../components/admin-context";
@@ -88,6 +89,7 @@ export default function ContentRoute() {
       presentation={content.presentation}
       additionalFooterLinks={terms ? [{path:terms.path,label:terms.title}] : []}
     >
+      <WebAnalytics path={page.path} />
       {page.path !== "/" && (
         <Breadcrumbs
           title={seo.breadcrumbs.at(-1)!.title}

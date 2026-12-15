@@ -1,6 +1,7 @@
 import { Link, type LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import { serverConfig } from "../server/config.server";
+import { WebAnalytics } from "../components/web-analytics";
 
 export function loader({ url }: LoaderFunctionArgs) {
   if (url.pathname !== "/thank-you/") throw redirect("/thank-you/" + url.search, 301);
@@ -15,6 +16,7 @@ export const meta = ({ loaderData }: { loaderData?: { canonical: string } }) => 
 ];
 export default function ThankYou() {
   return <main id="main-content" className="container"><h1>קיבלנו את ההודעה שלך!</h1>
+    <WebAnalytics path="/thank-you/" />
     <p>צוות עמק המלכים יצור איתך קשר</p>
     <p><Link to="/tours/">הטיולים שלנו</Link> · <Link to="/">לדף הבית</Link></p></main>;
 }

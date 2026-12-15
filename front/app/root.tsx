@@ -24,6 +24,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <html lang="he" dir="rtl">
       <head>
         <meta charSet="utf-8" />
+        <meta name="referrer" content="strict-origin" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/assets/compass.svg" type="image/svg+xml" />
         <link rel="stylesheet" href="/assets/editorial/fonts.css" />

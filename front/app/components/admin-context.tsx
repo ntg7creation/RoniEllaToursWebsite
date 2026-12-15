@@ -8,11 +8,14 @@ const Workspace = lazy(() => import('./admin-workspace'));
 const PhotoEditor = lazy(() => import('./admin-photo-editor'));
 const AdminContext = createContext({ admin: null as AdminIdentity | null, edit: (_target: EditorRequest) => {}, manage: (_target: WorkspaceTarget) => {}, logout: () => {} });
 const EditingPage = createContext<SitePage | null>(null);
+const PublicVisitor = createContext(false);
+export const usePublicVisitor = () => useContext(PublicVisitor);
 export const EditingPageProvider = EditingPage.Provider;
 export const BlockPositions = createContext<number[] | undefined>(undefined);
 
 export function AdminProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState<AdminIdentity | null>(null);
+  const [sessionChecked,setSessionChecked]=useState(false);
   const [selected, setSelected] = useState<EditorRequest | null>(null);
   const [workspace, setWorkspace] = useState<WorkspaceTarget | null>(null), [version, setVersion] = useState(0);
   const [notice, setNotice] = useState("");
@@ -21,7 +24,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const pending = useRef<Promise<void> | null>(null);
   const refresh = useCallback(() => {
     if (!pending.current) pending.current = fetch("/admin/session", { credentials: "same-origin", cache: "no-store" })
-      .then(async response => { if (response.ok) { const result = await response.json(); setAdmin(result.admin ?? null); } })
+      .then(async response => { if (response.ok) { const result = await response.json(); setAdmin(result.admin ?? null); setSessionChecked(true); } })
       .catch(() => { /* A transient network failure must not discard an open edit. */ })
       .finally(() => { pending.current = null; });
     return pending.current;
@@ -41,7 +44,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   // Keep the submitting form mounted until its native POST navigation completes.
   const logout = () => { channel.current?.postMessage("logout"); };
   return <AdminContext.Provider value={{ admin, edit: target => { if (admin) { setNotice(""); setSelected(target); } }, manage: target => { if (admin) setWorkspace(target); }, logout }}>
-    {children}
+    <PublicVisitor.Provider value={sessionChecked && !admin}>{children}</PublicVisitor.Provider>
     {workspace?.photoSlot && <Suspense fallback={<p className="admin-toast" role="status">טוענים את עורך התמונה… / Loading image editor…</p>}><PhotoEditor slot={workspace.photoSlot} onClose={()=>setWorkspace(null)} onUnauthorized={()=>setAdmin(null)} onSaved={()=>{setWorkspace(null);setNotice('התמונה נשמרה. / Photo saved.');void revalidator.revalidate();}}/></Suspense>}
     {workspace && !workspace.photoSlot && <Suspense fallback={<p className="admin-toast" role="status">טוענים את ניהול התוכן… / Loading content…</p>}><Workspace key={workspace.pageId ?? workspace.collection ?? 'trips'} target={workspace} version={version} onNavigate={setWorkspace} onClose={() => setWorkspace(null)} onUnauthorized={() => setAdmin(null)} onSaved={removedPath => {
       if (removedPath === location.pathname) { setWorkspace(null); void navigate('/'); } else void revalidator.revalidate();

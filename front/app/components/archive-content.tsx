@@ -384,6 +384,11 @@ function ReadingPage({ page, content }: PageProps) {
           </aside>
         )}
         <div className="reading-body">
+          {page.pageType==='privacy' && <section className="reading-section">
+            <h2>בקשות לשיחה חוזרת באתר</h2>
+            <p>בעת שליחת טופס, הצוות מקבל בדוא״ל את פרטי הפנייה.</p>
+            <p>למדידת התנועה הכללית באתר אנו משתמשים ב־Vercel Web Analytics. פרטי הקשר ותוכן הטופס אינם נשלחים לשירות זה.</p>
+          </section>}
           {toc.length > 1 && (
             <details className="mobile-reading-index disclosure">
               <summary>תוכן העניינים · {toc.length} נושאים</summary>
