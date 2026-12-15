@@ -49,7 +49,7 @@ export function readBackendConfig(env: NodeJS.ProcessEnv = process.env) {
     if (!(/^sb_secret_[A-Za-z0-9_-]+$/.test(secretKey) && secretKey.length >= 25 && secretKey.length <= 512) && !legacyServiceKey)
       throw Error("SUPABASE_SECRET_KEY must be a server secret key, never a publishable/anon key");
   }
-  return { provider, deployment, apiToken, contentDirectory, mediaDirectory, host,
+  return { provider, deployment, apiToken, cronSecret: env.CRON_SECRET, contentDirectory, mediaDirectory, host,
     port: integer("API_PORT", Number(env.PORT ?? 3001), 1, 65535), origin, secretKey,
     timeoutMs: integer("SUPABASE_TIMEOUT_MS", 8000, 1, 30000), cacheMs: integer("CONTENT_CACHE_MS", 30000, 0, 300000) };
 }

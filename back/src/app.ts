@@ -6,7 +6,7 @@ import {callbackRouter,emailDomainExists} from "./callback-api.js";
 import type {CallbackMailer} from "./callback-email.js";
 import { driveThumbnailUrl } from '@roniella/shared/google-drive';
 import type { PublicSiteContent } from '@roniella/shared/site-content';
-export function createApp(repository: ContentRepository, options: { apiToken?: string;checkEmail?:typeof emailDomainExists;callbackMailer?:CallbackMailer } = {}) {
+export function createApp(repository: ContentRepository, options: { apiToken?: string; cronSecret?: string; checkEmail?: typeof emailDomainExists; callbackMailer?: CallbackMailer } = {}) {
   const app = express();
   app.disable("x-powered-by");
   app.use((_req, res, next) => {
@@ -20,6 +20,25 @@ export function createApp(repository: ContentRepository, options: { apiToken?: s
   app.get("/ready", async (_req, res) => {
     try { await repository.getPublicContent(); res.json({ status: "ready" }); }
     catch { res.status(503).json({ status: "unavailable" }); }
+  });
+  // Vercel authenticates this route independently of the frontend's API token.
+  app.get("/api/cron/check-tours", async (req, res) => {
+    const started = performance.now();
+    const durationMs = () => Math.round(performance.now() - started);
+    if (!options.cronSecret || req.get("authorization") !== `Bearer ${options.cronSecret}`) {
+      console.warn("check-tours", { outcome: "unauthorized", durationMs: durationMs() });
+      res.status(401).json({ error: { code: "unauthorized" } });
+      return;
+    }
+    try {
+      if (!repository.hasPublishedTourInDatabase) throw Error("Database provider required");
+      const found = await repository.hasPublishedTourInDatabase();
+      console.info("check-tours", { outcome: found ? "ok" : "database reachable, no tours returned", durationMs: durationMs() });
+      res.type("json").end(JSON.stringify({ status: "ok" }));
+    } catch {
+      console.error("check-tours", { outcome: "unavailable", durationMs: durationMs() });
+      res.status(503).json({ status: "unavailable" });
+    }
   });
   if (options.apiToken) {
     const expected = createHash("sha256").update(`Bearer ${options.apiToken}`).digest();

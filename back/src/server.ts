@@ -8,7 +8,7 @@ try {
   const repository = config.provider === "supabase" ? new SupabaseContentRepository(config)
     : await LocalContentRepository.load(config.contentDirectory);
   await repository.getPublicContent();
-  const server = createApp(repository, { apiToken: config.apiToken,callbackMailer:configuredCallbackMailer() }).listen(config.port, config.host, () =>
+  const server = createApp(repository, { apiToken: config.apiToken, cronSecret: config.cronSecret, callbackMailer: configuredCallbackMailer() }).listen(config.port, config.host, () =>
     console.log(`Content API listening on ${config.host}:${config.port} (${config.provider})`),
   );
   for (const signal of ["SIGINT", "SIGTERM"] as const)

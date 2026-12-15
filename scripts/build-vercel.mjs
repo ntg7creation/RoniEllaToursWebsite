@@ -71,5 +71,11 @@ const routes = target === "back" ? [
   { handle: "filesystem" },
   { src: "/(.*)", dest: "/server" },
 ];
-await writeFile(resolve(output, "config.json"), JSON.stringify({ version: 3, routes }, null, 2) + "\n");
+const outputConfig = { version: 3, routes };
+// Vercel merges vercel.json crons during its own build. A standalone
+// build for "deploy --prebuilt" must put them in the upload itself.
+if (target === "back" && process.env.VERCEL !== "1") {
+  outputConfig.crons = JSON.parse(await readFile(resolve(appRoot, "vercel.json"), "utf8")).crons;
+}
+await writeFile(resolve(output, "config.json"), JSON.stringify(outputConfig, null, 2) + "\n");
 console.log(`Vercel ${target}: ${(bytes / 1024 / 1024).toFixed(2)} MiB code; ${(packagedBytes / 1024 / 1024).toFixed(2)} MiB packaged function including SSG; ${filenames.length} backend static photos. No hosting or database changes.`);

@@ -17,11 +17,14 @@ const require = createRequire(new URL("../front/package.json",import.meta.url));
 const serve = resolve(dirname(require.resolve("@react-router/serve/package.json")),"dist/cli.js");
 const db = await migratedTestDatabase();
 const secret = "sb_secret_deployment_test_not_a_real_key", token = "deployment-test-interservice-token-1234567890";
+const cronSecret = "local-only-deployment-cron-secret";
 const origin = "http://127.0.0.1:4100", apiOrigin = "http://127.0.0.1:4101", canonical = "https://roniellatours.com";
 let available = true, calls = 0, unexpectedDatabaseCalls = 0;
 const children: (ChildProcess & { output?:string })[] = [];
 const bridge = createServer(async (req,res) => {
-  if (!["/rest/v1/rpc/read_site_content", "/rest/v1/rpc/read_site_revision"].includes(req.url ?? '') || req.method !== "POST") {
+  const tourRead = req.method === "GET" && req.url === "/rest/v1/content_pages?select=id&page_type=eq.tour&published=eq.true&limit=1";
+  const contentRpc = req.method === "POST" && ["/rest/v1/rpc/read_site_content", "/rest/v1/rpc/read_site_revision"].includes(req.url ?? '');
+  if (!tourRead && !contentRpc) {
     unexpectedDatabaseCalls++; res.writeHead(404).end(); return;
   }
   if (req.headers.apikey !== secret || req.headers.authorization) { res.writeHead(401).end(); return; }
@@ -29,11 +32,13 @@ const bridge = createServer(async (req,res) => {
   if (!available) { res.writeHead(503).end("Private upstream diagnostic must not be exposed"); return; }
   try {
     req.resume();
-    const result = await db.transaction(async tx => {
+    const payload = await db.transaction(async tx => {
       await tx.exec("set local role service_role");
-      return tx.query<{content:unknown}>(req.url === '/rest/v1/rpc/read_site_revision' ? 'select public.read_site_revision() as content' : "select public.read_site_content() as content");
+      if (tourRead) return (await tx.query("select id from public.content_pages where page_type='tour' and published limit 1")).rows;
+      const result = await tx.query<{content:unknown}>(req.url === '/rest/v1/rpc/read_site_revision' ? 'select public.read_site_revision() as content' : "select public.read_site_content() as content");
+      return result.rows[0]!.content;
     });
-    res.setHeader("Content-Type","application/json"); res.end(JSON.stringify(result.rows[0]!.content));
+    res.setHeader("Content-Type","application/json"); res.end(JSON.stringify(payload));
   } catch { res.writeHead(500).end(); }
 });
 function start(args:string[],cwd:string,env:NodeJS.ProcessEnv) {
@@ -62,11 +67,19 @@ try {
   const api=start(vercel ? [harness] : ["dist/server.js"],"back",{
     DEPLOYMENT_ENV:"local",CONTENT_PROVIDER:"supabase",API_HOST:"127.0.0.1",API_PORT:"4101",
     SUPABASE_URL:`http://127.0.0.1:${address.port}`,SUPABASE_SECRET_KEY:secret,BACKEND_API_TOKEN:token,
-    CONTENT_CACHE_MS:"0",SUPABASE_TIMEOUT_MS:"1000",
+    CONTENT_CACHE_MS:"0",SUPABASE_TIMEOUT_MS:"1000",CRON_SECRET:cronSecret,
     PORT:"4101", ...(vercel ? { TEST_BACKEND_PROTECTION:bypass } : {}),
     GMAIL_APP_PASSWORD:"",
   });
   await ready(apiOrigin+"/ready",api);
+  const backendConfig = JSON.parse(await readFile(new URL(vercel ? "../back/.vercel/output/config.json" : "../back/vercel.json", import.meta.url), "utf8"));
+  assert.deepEqual(backendConfig.crons, [{ path: "/api/cron/check-tours", schedule: "0 6 * * *" }]);
+  const cronUrl = apiOrigin + backendConfig.crons[0].path;
+  const cronHeaders = { ...protectionHeaders, Authorization: `Bearer ${cronSecret}` };
+  assert.equal((await fetch(cronUrl, { headers: protectionHeaders })).status, 401);
+  const tourCheck = await fetch(cronUrl, { headers: cronHeaders });
+  assert.equal(tourCheck.status, 200);
+  assert.deepEqual(await tourCheck.json(), { status: "ok" });
   const webEnv={HOST:"127.0.0.1",PORT:"4100",BACKEND_ORIGIN:apiOrigin,BACKEND_API_TOKEN:token,SITE_ORIGIN:canonical,CONTENT_TIMEOUT_MS:"3000", ...(vercel ? { VERCEL:"1",BACKEND_VERCEL_BYPASS_SECRET:bypass } : {})};
   const webArgs=vercel ? [harness] : [serve,"./build/server/index.js"];
   const web=start(webArgs,"front",{...webEnv,DEPLOYMENT_ENV:"production",ALLOW_INDEXING:"true"});
@@ -209,6 +222,7 @@ try {
   assert.ok(!htmlText(await(await fetch(origin)).text()).includes('/tours/deployment-new-tour/'));
   assert.equal((await fetch(origin+"/missing/")).status,404);
   available=false;
+  assert.equal((await fetch(cronUrl, { headers: cronHeaders })).status, 503);
   assert.equal((await fetch(apiOrigin+"/ready")).status,503);
   assert.equal((await fetch(origin+"/health")).status,503);
   const failure=await fetch(origin); assert.equal(failure.status,503);

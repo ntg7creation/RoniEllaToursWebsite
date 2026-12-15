@@ -10,6 +10,7 @@ export type MediaFile = { path: string; filename: string; staticPath?: never; go
   | { googleDrive: DrivePhotoReference; edge: number; filename: string; path?: never; staticPath?: never };
 export interface ContentRepository {
   getPublicContent(fresh?: boolean): Promise<PublicSiteContent>;
+  hasPublishedTourInDatabase?(): Promise<boolean>;
   getMedia?(filename: string): Promise<MediaFile | undefined>;
 }
 export const defaultContentDirectory = new URL("../content/", import.meta.url);

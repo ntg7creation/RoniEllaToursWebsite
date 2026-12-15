@@ -15,7 +15,7 @@ const handler: RequestListener = (req, res) => {
         throw Error("Vercel requires Supabase and an API token");
       app = createApp(new SupabaseContentRepository({ ...config,
         staticMediaFiles: new Set(__RONIELLA_STATIC_MEDIA__),
-      }), { apiToken: config.apiToken,callbackMailer:configuredCallbackMailer() });
+      }), { apiToken: config.apiToken, cronSecret: config.cronSecret, callbackMailer: configuredCallbackMailer() });
     }
     app(req, res);
   } catch (error) {
