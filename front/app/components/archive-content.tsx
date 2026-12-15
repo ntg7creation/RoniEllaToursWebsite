@@ -1,5 +1,5 @@
 import { SiteText } from "./site-content-context";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { paths } from "@roniella/shared";
 import type {
@@ -23,8 +23,10 @@ import { editorialTourId } from "./editorial-config";
 import { Photograph, PagePhotograph, photoForPage } from "./travel-visuals";
 import { guidePortrait, sectionBounds } from './editor-sections';
 import { GalleryPage } from "./gallery-page";
+import { PublicationDate, TravelCard } from "./travel-card";
+import { ItineraryControls, TourActions } from "./itinerary-controls";
 import {CallbackForm} from "./callback-form";
-import {socialLinks} from "@roniella/shared/callback";
+import { SocialLinks, WhatsAppLink } from "./social-links";
 import { AdminBlockButton, AdminEditButton, AdminManageButton } from './admin-context';
 
 type PageProps = { page: SitePage; content: PublicSiteContent };
@@ -37,78 +39,17 @@ function Anchors({ ids }: { ids: string[] }) {
     </>
   );
 }
-function PageCards({ page, content, ids }: PageProps & { ids?: string[] }) {
-  const cards = ids
-    ? page.cards.filter((c) => ids.includes(c.pageId))
-    : page.cards;
-  const Heading = page.path === "/" ? "h3" : "h2";
+function PageCards({ page, content }: PageProps) {
+  const compact = page.cards.length <= 2;
+  const firstImageSizes = compact
+    ? "(max-width: 38rem) 92vw, (max-width: 86rem) 45vw, 624px"
+    : "(max-width: 38rem) 92vw, (max-width: 64rem) 44vw, (max-width: 86rem) 30vw, 405px";
   return (
-    <div className="grid page-cards">
-      {cards.map((card, index) => {
-        const target = content.pages.find((p) => p.id === card.pageId)!;
-        const copy = cardCopy(target, card.summary);
-        const tour = target.pageType === "tour";
-        return (
-          <article
-            className={`card destination-card ${tour ? "tour-card" : "post-card"}`}
-            key={target.id}
-          >
-            <PagePhotograph page={target} placeholder={tour} />
-            <div className="card-topline">
-              <span className="eyebrow">{tour ? "המסעות שלנו" : "מהבלוג"}</span>
-              <span className="card-index" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-            </div>
-            <div className="card-body">
-              {tour ? <AdminEditButton scope="trip" contentKey={target.id}>עריכת כל פרטי הטיול / Edit tour details and dates</AdminEditButton> : <AdminManageButton pageId={target.id} mode="settings" collection="article">עריכת המאמר והתמונה / Edit article and photo</AdminManageButton>}
-              <Heading>
-                <Link to={target.path}>{target.displayTitle ?? target.title}</Link>
-              </Heading>
-              {copy.summary && (
-                <p className="card-description">{copy.summary}</p>
-              )}
-              {tour && (
-                <dl className="trip-facts">
-                  {copy.duration && (
-                    <div>
-                      <dt>
-                        {copy.duration.includes("ימים")
-                          ? "משך המסע"
-                          : "משך כפי שפורסם"}
-                      </dt>
-                      <dd>{copy.duration}</dd>
-                    </div>
-                  )}
-                  {copy.dates && (
-                    <div>
-                      <dt>תאריכים כפי שפורסמו</dt>
-                      <dd dir="ltr">{copy.dates}</dd>
-                    </div>
-                  )}
-                  {copy.status && (
-                    <div>
-                      <dt>סטטוס שפורסם</dt>
-                      <dd>
-                        <span className="status-pill">{copy.status}</span>
-                      </dd>
-                    </div>
-                  )}
-                  {copy.guide && <div><dt>הדרכה</dt><dd>{copy.guide}</dd></div>}
-                  {copy.price && <div><dt>מחיר</dt><dd>{copy.price}</dd></div>}
-                </dl>
-              )}
-              <Link
-                className="card-link"
-                to={target.path}
-                aria-label={`${tour ? "למסלול ולפרטי המסע" : "לקריאת המאמר"}: ${target.title}`}
-              >
-                {tour ? "למסלול ולפרטי המסע" : "לקריאת המאמר"}
-                <span aria-hidden="true">←</span>
-              </Link>
-            </div>
-          </article>
-        );
+    <div className={compact ? "grid page-cards short-list" : "grid page-cards"}>
+      {page.cards.map((card, index) => {
+        const target = content.pages.find(p => p.id === card.pageId)!;
+        return <TravelCard key={target.id} page={target} summary={card.summary}
+          prioritySizes={index === 0 ? firstImageSizes : undefined} />;
       })}
     </div>
   );
@@ -118,19 +59,60 @@ function ContactPanel({ content, legacyLeadAnchor = false }: { content: PublicSi
   return (
     <section className="contact-panel" id="contact">
       {legacyLeadAnchor && <span id="lead" className="section-anchor" />}
+      <p className="editorial-print-contact-title">{content.siteSettings.businessName} · יצירת קשר</p>
       <div>
         <p className="eyebrow">נשמח לשוחח</p>
         <h2><SiteText contentKey="text.pages.text2" /></h2>
         <p><SiteText contentKey="text.pages.text3" /></p>
       </div>
-      <div><a className="editorial-button light" href={socialLinks(content.presentation).whatsapp} target="_blank" rel="noopener noreferrer">לשיחה בוואטסאפ <span aria-hidden="true">←</span></a><ContactLinks settings={content.siteSettings} presentation={content.presentation}/></div>
+      <div>
+        <WhatsAppLink presentation={content.presentation} />
+        <ContactLinks settings={content.siteSettings} presentation={content.presentation} />
+      </div>
       <CallbackForm content={content}/>
     </section>
   );
 }
 
 
+function ContactPage({ page, content }: PageProps) {
+  const intro = page.blocks[0]?.type === "heading" ? page.blocks[0] : null;
+  // The imported social row contains a WordPress popup. Keep custom copy and anchors.
+  const legacySocial = page.blocks.find(block => block.type === "paragraph"
+    && /^Facebook\s+Whatsapp\s+Youtube$/i.test(block.text.trim())
+    && block.links.some(link => link.href.includes("#elementor-action")));
+  const blocks = page.blocks.filter(block => block !== intro && block !== legacySocial);
+  return (
+    <article className="contact-form-page">
+      <div className="contact-methods">
+        {intro && (
+          <>
+            <Anchors ids={intro.anchorIds} />
+            <AdminBlockButton block={intro} />
+            <p className="editorial-kicker"><Inline text={intro.text} links={intro.links} /></p>
+          </>
+        )}
+        <h1>{page.displayTitle ?? page.title}</h1>
+        <ArchiveBlocks blocks={blocks} />
+        {legacySocial && (
+          <>
+            <Anchors ids={legacySocial.anchorIds} />
+            <AdminBlockButton block={legacySocial} />
+          </>
+        )}
+        <WhatsAppLink presentation={content.presentation} />
+        <SocialLinks presentation={content.presentation} />
+      </div>
+      <div id="contact">
+        <span id="lead" className="section-anchor" />
+        <CallbackForm content={content} headingLevel={2} />
+      </div>
+    </article>
+  );
+}
+
 function Tour({ page, content }: PageProps) {
+  const journey = useRef<HTMLDivElement>(null);
   const photos = page.blocks.filter(block => block.type === "image" && block.anchorIds.some(id => id.startsWith("tour-photo-")));
   const sections = tourSections(photos.length ? { ...page, blocks: page.blocks.filter(block => !photos.includes(block)) } : page);
   const card = sourceCard(page, content);
@@ -143,16 +125,21 @@ function Tour({ page, content }: PageProps) {
     <article className="tour-page">
       <header className={`tour-heading ${photoForPage(page) ? "has-photograph" : ""}`}>
         <div className="tour-title-copy">
-        <p className="eyebrow"><SiteText contentKey="text.pages.text4" /></p>
-        <h1>{page.displayTitle ?? page.title}</h1>
-        {(page.tourDetails ? page.tourDetails.guide : byline) && (
-          <p className="tour-byline">
-            {page.tourDetails ? page.tourDetails.guide : blockText(byline!).split(/\n+/).filter(Boolean).at(-1)}
-          </p>
-        )}
-        <a className="editorial-text-link" href="#journy">לגלות את המסלול <span aria-hidden="true">↓</span></a>
+          <p className="eyebrow"><SiteText contentKey="text.pages.text4" /></p>
+          <h1>{page.displayTitle ?? page.title}</h1>
+          {(page.tourDetails ? page.tourDetails.guide : byline) && (
+            <p className="tour-byline">
+              בהדרכת {page.tourDetails ? page.tourDetails.guide : blockText(byline!).split(/\n+/).filter(Boolean).at(-1)}
+            </p>
+          )}
+          <div className="card-schedule">
+            {facts.dates && <bdi dir="ltr">{facts.dates}</bdi>}
+            {facts.duration && <span>{facts.duration}</span>}
+            {facts.status && <span className="status-pill">{facts.status}</span>}
+          </div>
+          <TourActions />
         </div>
-        <PagePhotograph page={page} priority />
+        <PagePhotograph page={page} priority sizes="(max-width: 56rem) 95vw, (max-width: 86rem) 48vw, 610px" />
       </header>
       <div className="tour-layout">
         <aside className="tour-sidebar">
@@ -172,13 +159,13 @@ function Tour({ page, content }: PageProps) {
               )}
               {facts?.dates && (
                 <div>
-                  <dt>תאריכים כפי שפורסמו</dt>
+                  <dt>תאריכים</dt>
                   <dd dir="ltr">{facts.dates}</dd>
                 </div>
               )}
               {facts?.status && (
                 <div>
-                  <dt>סטטוס שפורסם</dt>
+                  <dt>הרשמה</dt>
                   <dd>
                     <span className="status-pill">{facts.status}</span>
                   </dd>
@@ -196,28 +183,32 @@ function Tour({ page, content }: PageProps) {
 
           </div>
         </aside>
-        <div className="tour-main">
+        <div className="tour-main" ref={journey}>
           <nav className="section-nav" aria-label="תוכן עמוד הטיול">
             <a href="#overview">על המסע</a>
             <a href="#journy">מסלול יומי</a>
             <a href="#cost">מועדים ומחירים</a>
             <a href="#terms">תנאים</a>
+            {photos.length > 0 && <a href="#photos">תמונות</a>}
           </nav>
           <section className="tour-intro" id="overview">
             <p className="eyebrow"><SiteText contentKey="text.pages.text7" /></p>
             <h2>על המסע</h2>
-            {lead && <p className="intro-preview">{blockText(lead)}</p>}
             <details className="disclosure">
-              <summary><SiteText contentKey="text.pages.text8" /></summary>
+              <summary>
+                <SiteText contentKey="text.pages.text8" />
+                {lead && <span className="intro-preview" aria-hidden="true">{blockText(lead).split(/\n/)[0]}</span>}
+              </summary>
               <ArchiveBlocks blocks={sections.overview} />
             </details>
           </section>
           <section className="itinerary-section" id="journy">
-            <div className="section-heading">
+            <div className="editorial-section-heading">
               <div>
                 <p className="eyebrow"><SiteText contentKey="text.pages.text9" /></p>
                 <h2>{sections.itineraryTitle}</h2>
               </div>
+              <ItineraryControls scope={journey} />
             </div>
             <p className="section-note"><SiteText contentKey="text.pages.text11" /></p>
             <div className="day-list">
@@ -245,9 +236,9 @@ function Tour({ page, content }: PageProps) {
           </section>
           <section
             className="price-section"
-            id={sections.priceAnchors.includes("cost") ? undefined : "cost"}
+            id="cost"
           >
-            <Anchors ids={sections.priceAnchors} />
+            <Anchors ids={sections.priceAnchors.filter(id => id !== "cost")} />
             <p className="eyebrow"><SiteText contentKey="text.pages.text12" /></p>
             <h2>{sections.priceTitle}</h2>
             <ArchiveBlocks blocks={sections.prices} />
@@ -343,7 +334,11 @@ function Guides({ page, content }: PageProps) {
 }
 
 function ReadingPage({ page, content }: PageProps) {
+  const author = content.pages.find(item => item.pageType === "authorArchive" && item.id === page.author?.pageId);
   const blocks = readingBlocks(page);
+  // Keep imported bookmarks, including the two former About introductions.
+  const sourceIds = new Set(blocks.flatMap(block => block.anchorIds));
+  let sectionNumber = 0;
   const sections = groupBlocks(
     blocks,
     (b) =>
@@ -352,10 +347,11 @@ function ReadingPage({ page, content }: PageProps) {
         b.type === "list" &&
         b.ordered &&
         b.items.length === 1),
-  );
-  const toc = sections
-    .map((s, i) => ({ ...s, id: `reading-section-${i}` }))
-    .filter((s) => s.title);
+  ).map(section => {
+    while (sourceIds.has(`reading-section-${sectionNumber}`)) sectionNumber++;
+    return { ...section, id: `reading-section-${sectionNumber++}` };
+  });
+  const toc = sections.filter(section => section.title);
   const tocLinks = (
     <ol>
       {toc.map((s) => (
@@ -368,7 +364,15 @@ function ReadingPage({ page, content }: PageProps) {
   return (
     <article className="reading-page">
       <PageHeading title={page.displayTitle ?? page.title} />
-      {page.pageType === 'article' && <div className="article-byline">{page.author && <span>{page.author.name}</span>}{page.publicationDate && <time dateTime={page.publicationDate}>{page.publicationDate}</time>}{page.seo.keywords?.map(label => <span className="article-label" key={label}>{label}</span>)}</div>}
+      {page.pageType === "article" && (
+        <div className="article-byline">
+          {page.author && (author ? (
+            <Link to={author.path} rel="author"><bdi>{page.author.name}</bdi></Link>
+          ) : <bdi>{page.author.name}</bdi>)}
+          {page.publicationDate && <PublicationDate value={page.publicationDate} />}
+          {page.seo.keywords?.map(label => <span className="article-label" key={label}>{label}</span>)}
+        </div>
+      )}
       {page.pageType === "article" && <PagePhotograph page={page} priority />}
       <div className={`reading-layout ${toc.length > 1 ? "has-toc" : ""}`}>
         {toc.length > 1 && (
@@ -386,12 +390,8 @@ function ReadingPage({ page, content }: PageProps) {
               <nav aria-label="תוכן המאמר במובייל">{tocLinks}</nav>
             </details>
           )}
-          {sections.map((s, i) => (
-            <section
-              className="reading-section"
-              id={`reading-section-${i}`}
-              key={i}
-            >
+          {sections.map(s => (
+            <section className="reading-section" id={s.id} key={s.id}>
               <Anchors ids={s.anchors} />
               {s.title && (
                 <h2>
@@ -433,16 +433,12 @@ export function ArchivePageContent({ page, content, totalGalleryPhotos = 0 }: Pa
     window.addEventListener("hashchange", reveal);
     return () => window.removeEventListener("hashchange", reveal);
   }, [page.id]);
-  if (page.pageType === 'contact') return <article className="contact-form-page">
-    <h1 className="visually-hidden">{page.displayTitle ?? page.title}</h1>
-    <section className="listing-intro"><ArchiveBlocks blocks={page.blocks} /></section>
-    <div id="contact"><span id="lead" className="section-anchor" /><CallbackForm content={content} headingLevel={2} /></div>
-  </article>;
+  if (page.pageType === "contact") return <ContactPage page={page} content={content} />;
   if (page.path === "/") return <EditorialHome page={page} content={content} />;
   if (page.pageType === "gallery") return <GalleryPage page={page} content={content} total={totalGalleryPhotos} />;
   if (page.id === editorialTourId)
-    return <EditorialTour page={page} content={content} />;
-  if (page.pageType === "tour") return <Tour page={page} content={content} />;
+    return <EditorialTour key={page.id} page={page} content={content} />;
+  if (page.pageType === "tour") return <Tour key={page.id} page={page} content={content} />;
   if (page.pageType === "guides")
     return <Guides page={page} content={content} />;
   if (page.pageType === "testimonials")
@@ -460,6 +456,11 @@ export function ArchivePageContent({ page, content, totalGalleryPhotos = 0 }: Pa
     "authorArchive",
   ].includes(page.pageType);
   if (listing) {
+    const trips = page.pageType === "tours" || page.pageType === "destinationArchive";
+    const count = page.cards.length;
+    const countLabel = count === 1
+      ? (trips ? "מסע אחד" : "כתבה אחת")
+      : `${count} ${trips ? "מסעות להכיר" : "כתבות ומסעות לקריאה"}`;
     const firstTitle = content.pages.find(
       (p) => p.id === page.cards[0]?.pageId,
     )?.title;
@@ -472,7 +473,7 @@ export function ArchivePageContent({ page, content, totalGalleryPhotos = 0 }: Pa
         .map((p) => p.title),
     );
     const intro =
-      firstIndex < 0
+      firstIndex < 0 || page.pageType === "authorArchive" || page.pageType === "categoryArchive"
         ? page.pageType === 'destinationArchive' && !page.cards.length ? page.blocks : []
         : page.blocks
             .slice(0, firstIndex)
@@ -483,7 +484,10 @@ export function ArchivePageContent({ page, content, totalGalleryPhotos = 0 }: Pa
             );
     return (
       <article className="listing-page">
-        <PageHeading title={page.title} />
+        <header className="page-heading listing-heading">
+          <h1>{page.title}</h1>
+          {count > 0 && <p className="listing-count">{countLabel}</p>}
+        </header>
         {page.pageType === 'blog' && <AdminManageButton collection="article">הוספה, עריכה והסרה של מאמרים / Manage articles</AdminManageButton>}
         {page.pageType === 'tours' && <AdminManageButton>הוספה והסרה של טיולים / Manage tours</AdminManageButton>}
         {page.destinationDetails && <div className="listing-intro"><PagePhotograph page={page} /><p>{page.destinationDetails.summary}</p>{page.destinationDetails.dates && <p>מועד הנסיעה: <bdi>{page.destinationDetails.dates}</bdi></p>}</div>}
@@ -492,11 +496,11 @@ export function ArchivePageContent({ page, content, totalGalleryPhotos = 0 }: Pa
             <ArchiveBlocks blocks={intro} />
           </div>
         )}
-        <p className="listing-count">
-          {page.cards.length}{" "}
-          {page.pageType === "tours" ? "מסעות להכיר" : "כתבות ומסעות לקריאה"}
-        </p>
-        <PageCards page={page} content={content} />
+        {page.cards.length > 0 ? <PageCards page={page} content={content} /> : (
+          <Link className="editorial-text-link" to={page.pageType === "destinationArchive" ? paths.tours : paths.blog}>
+            {page.pageType === "destinationArchive" ? "לכל הטיולים" : "לכל המאמרים"}
+          </Link>
+        )}
         {["blog","tours"].includes(page.pageType) && (
           <nav className="archive-discovery" aria-label={page.pageType === "blog" ? "עוד מהבלוג" : "היעדים שלנו"}>
             <h2>{page.pageType === "blog" ? "עוד מהבלוג" : "היעדים שלנו"}</h2>

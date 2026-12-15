@@ -54,6 +54,22 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     {notice && <div className="admin-toast" role="status">{notice}<button type="button" aria-label="סגירת ההודעה / Dismiss" onClick={() => setNotice("")}>×</button></div>}
   </AdminContext.Provider>;
 }
+export function AdminPageTools({ children }: { children: ReactNode }) {
+  const { admin } = useContext(AdminContext);
+  const [expanded, setExpanded] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 48rem)").matches);
+  if (!admin) return null;
+  return (
+    <details className="admin-tools" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
+      <summary>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+          <path d="m4 15 12-12 5 5-12 12-6 1zM13 6l5 5" />
+        </svg>
+        כלי עריכה <span lang="en" dir="ltr">Editing tools</span>
+      </summary>
+      <div className="admin-page-tools">{children}</div>
+    </details>
+  );
+}
 export function AdminManageButton({ pageId, collection, mode, guideAnchor, children, className='' }: WorkspaceTarget & { children?: ReactNode; className?:string }) {
   const { admin, manage } = useContext(AdminContext);
   return admin ? <button type="button" className={`admin-edit-button ${className}`} onClick={() => manage({ pageId, collection, mode, guideAnchor })}>{children ?? (pageId ? 'עריכת תוכן ומבנה / Edit page structure' : 'ניהול טיולים / Manage tours')}</button> : null;

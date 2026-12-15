@@ -3,7 +3,9 @@
 body {
   --_access-icon-left: 16px;
   --_access-icon-right: auto;
-  --_access-icon-bottom: 20px;
+  --_access-icon-bottom: max(16px, env(safe-area-inset-bottom));
+  --_access-icon-height: 48px;
+  --_access-icon-width: 48px;
   --_access-icon-bg: #173e35;
   --_access-icon-border: 2px solid #fff;
   --_access-icon-border-radius: 50%;
@@ -33,7 +35,22 @@ body {
 ._access-menu button[aria-pressed="true"]::after { content: " ✓"; display: inline-block; margin-inline-start: .35rem; text-indent: 0; font-weight: 700; }
 ._access-menu ._menu-btn { width: 44px; height: 44px; }
 ._access-menu :focus-visible, ._access-icon:focus-visible { outline: 3px solid #a64a11 !important; outline-offset: 3px; }
-._access-icon { font-style: normal; }
+/* The package skews emoji glyphs. Keep our local symbol upright. */
+._access-icon._access {
+  display: grid;
+  place-items: center;
+  transform: none;
+  box-shadow: 0 3px 12px #102f2933;
+}
+.accessibility-symbol {
+  width: 28px;
+  height: 28px;
+  background: currentColor;
+  mask: url("./accessibility.svg") center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  .accessibility-symbol { forced-color-adjust: none; background: ButtonText; }
+}
 .accessibility-fallback { position: fixed; left: 16px; bottom: 20px; padding: .6rem 1rem; z-index: 50; background: #173e35; color: #fff; border: 2px solid #fff; border-radius: 2rem; }
 body:has(._access-icon) .accessibility-fallback { display: none; }
 .site-footer { padding-bottom: 6rem; }

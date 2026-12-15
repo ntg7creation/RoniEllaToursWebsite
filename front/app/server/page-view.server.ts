@@ -5,8 +5,36 @@ import { scheduledBlocks } from '../components/editor-sections';
 import { isEditorialPage } from '../components/editorial-config';
 import { selectGalleryPhotos } from './gallery.server';
 
+// Imported author and category archives store their ordered article links in
+// headings. Resolve them against the public snapshot, leaving curated cards alone.
+function withArchiveCards(snapshot: PublicSiteContent, page: SitePage): SitePage {
+  if (page.cards.length || (page.pageType !== 'authorArchive' && page.pageType !== 'categoryArchive')) return page;
+  const articles = new Map(snapshot.pages.filter(item => item.pageType === 'article').map(item => [item.path, item]));
+  const summaries = new Map(snapshot.pages.find(item => item.pageType === 'blog')?.cards.map(card => [card.pageId, card.summary]));
+  const cards: SitePage['cards'] = [];
+  for (const [index, block] of page.blocks.entries()) {
+    if (block.type !== 'heading') continue;
+    for (const link of block.links) {
+      const article = articles.get(link.href);
+      if (!article) continue;
+      const next = page.blocks[index + 1];
+      cards.push({
+        pageId: article.id,
+        summary: summaries.get(article.id) ?? (next?.type === 'paragraph' ? next.text : ''),
+      });
+      articles.delete(link.href);
+    }
+  }
+  return { ...page, cards };
+}
+
 export function pageView(snapshot: PublicSiteContent, original: SitePage) {
-  let page = original;
+  let page = withArchiveCards(snapshot, original);
+  // A tour can appear in more than one collection. Only suggest an unambiguous destination.
+  const destinations = page.pageType === 'tour'
+    ? snapshot.pages.filter(item => item.pageType === 'destinationArchive' && item.cards.some(card => card.pageId === page.id))
+    : [];
+  const tourDestination = destinations.length === 1 ? destinations[0]!.id : undefined;
   let positions: number[] | undefined;
   if (page.pageType === 'tour' && page.syncItinerary !== false) {
     const facts = cardCopy(page, sourceCard(page, snapshot)?.summary ?? '');
@@ -33,5 +61,5 @@ export function pageView(snapshot: PublicSiteContent, original: SitePage) {
     for (const block of item.blocks) if (block.type === 'image') imageIds.add(block.mediaId);
   }
   const media = snapshot.media.filter(asset => imageIds.has(asset.id));
-  return { page, positions, content: { ...snapshot, pages, media, gallery, redirects: [] } };
+  return { page, positions, tourDestination, content: { ...snapshot, pages, media, gallery, redirects: [] } };
 }

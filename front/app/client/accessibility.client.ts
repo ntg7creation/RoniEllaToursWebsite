@@ -15,7 +15,7 @@ export function mountAccessibility() {
   const widget = new Accessibility({
     icon: {
       useEmojis: true, // No Google Fonts request; icon glyphs are decorative.
-      imgElem: { type: "span", attrs: { "aria-hidden": "true" }, children: [{ type: "#text", text: "♿" }] },
+      imgElem: { type: "span", attrs: { "aria-hidden": "true", class: "accessibility-symbol" } },
       closeIconElem: { type: "span", attrs: { "aria-hidden": "true" }, children: [{ type: "#text", text: "×" }] },
       resetIconElem: { type: "span", attrs: { "aria-hidden": "true" }, children: [{ type: "#text", text: "↺" }] },
     },

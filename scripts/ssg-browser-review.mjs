@@ -32,13 +32,41 @@ try{
         route.fulfill({ contentType: 'application/javascript', body: '' }));
       const page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
       page.on('console',message=>{if(message.type()==='error')errors.push(message.text())});
-      for(const path of ['/','/blog/','/tours/','/blog/uzbekistan-silk-road/','/gallery/']){
+      const tour = '/tours/china-may-2027/';
+      for(const path of ['/','/about/','/blog/','/tours/',tour,'/blog/uzbekistan-silk-road/','/gallery/']){
         const response=await page.goto('http://127.0.0.1:4300'+path,{waitUntil:'networkidle'});
         assert.equal(response.status(),200);assert.equal(await page.locator('h1').count(),1);
         assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
         const sizes=await page.evaluate(()=>({body:document.documentElement.scrollWidth,viewport:innerWidth}));
         assert.ok(sizes.body<=sizes.viewport+2,'Horizontal overflow '+path);
         rows.push({path,width,javaScriptEnabled,render:response.headers()['x-roniella-render']??'dynamic',errors:[...errors]});
+        if (path === '/about/') {
+          for (const index of [0, 1, 2, 3]) {
+            assert.equal(await page.locator(`#reading-section-${index}`).count(), 1, 'Each original bookmark resolves once');
+          }
+        }
+        if (path === tour) {
+          assert.equal(await page.locator('#callback-form select[name="destination"] option:checked').innerText(), 'סין');
+          assert.equal(await page.locator('#callback-form [name="privacyAccepted"]').isChecked(), false);
+          assert.equal(await page.locator('#callback-form form').getAttribute('action'), tour + '#callback-form');
+          await page.locator('.tour-actions a[href="#journy"]').click();
+          const days = page.locator('#journy details');
+          const expanded = page.locator('#journy details[open]');
+          assert.ok(await days.count() > 1);
+          await days.nth(1).locator('summary').click();
+          assert.equal(await expanded.count(), 2);
+          const controls = page.locator('.editorial-itinerary-controls');
+          if (javaScriptEnabled) {
+            await controls.getByRole('button', { name: 'פתיחת כל הימים' }).click();
+            assert.equal(await expanded.count(), await days.count());
+            await controls.getByRole('button', { name: 'סגירת כל הימים' }).click();
+            assert.equal(await expanded.count(), 0);
+            await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+            assert.equal(await expanded.count(), await days.count());
+            await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+            assert.equal(await expanded.count(), 0);
+          } else assert.equal(await controls.count(), 0);
+        }
         if(path==='/'&&javaScriptEnabled){
           await page.evaluate(async()=>{for(let y=0;y<document.documentElement.scrollHeight;y+=800){scrollTo(0,y);await new Promise(r=>setTimeout(r,70));}scrollTo(0,0)});
           await page.waitForTimeout(300);
@@ -50,7 +78,7 @@ try{
     }
   }
   await writeFile(new URL('report.json',directory),JSON.stringify(rows,null,2));
-  console.log('PASS: static HTML path; 20 Chrome page/viewport/script-mode checks; real Hebrew content without JavaScript; one H1; RTL; no overflow or captured browser errors. Screenshots: .qa/ssg-review/.');
+  console.log(`PASS: ${rows.length} Chrome checks on static and dynamic pages, Hebrew content with and without JavaScript, itinerary controls and print restoration, callback defaults, one H1, RTL and no overflow or browser errors.`);
 }finally{
   if(browser)await browser.close();
   await Promise.all(children.map(async child=>{if(child.exitCode===null){const stopped=once(child,'exit');child.kill();await stopped;}}));

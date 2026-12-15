@@ -63,7 +63,8 @@ export async function exercisePhotoControls(page:Page,context:BrowserContext,ori
   await page.screenshot({path:'.qa/admin/guide-photo-mobile.png'});
   await workspace.getByRole('button', { name: editorLabel('שמירת תוכן העמוד') }).click();await workspace.getByText(editorLabel('השינויים נשמרו.')).waitFor();
   await workspace.getByRole('button', { name: editorLabel('סגירה ×') }).click();
-  const portrait=homeGuide.locator('.guide-portrait>img');await portrait.waitFor();
+  // The old portrait is still visible until the post-save page refresh finishes.
+  const portrait=homeGuide.locator('.guide-portrait>img[src*="/media/drive-"]');await portrait.waitFor();
   const src=await portrait.getAttribute('src');assert.match(src!,/\/media\/drive-/);
   assert.equal((await (await context.request.get(origin+'/admin/manage?photoSlot=home.approach')).json()).mediaId,slotBefore);
   await portrait.scrollIntoViewIfNeeded();assert.ok(await portrait.evaluate(img=>img.clientWidth>0&&img.clientHeight===img.clientWidth));

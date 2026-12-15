@@ -1,11 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { paths, type SiteSettings } from "@roniella/shared";
-import { CompassRose } from "./travel-visuals";
-import {SocialLinks} from "./social-links";
+import { Arrow, CompassRose } from "./travel-visuals";
+import { SocialLinks } from "./social-links";
 import { AdminEditButton, AdminLogout } from "./admin-context";
 const fallbackSettings: SiteSettings = {
-  businessName: "Roniella Tours",
+  businessName: "טיולי העולם העתיק",
   language: "he",
   timezone: "Asia/Jerusalem",
   contact: { phone: "073-3744686", email: "roniellatours@gmail.com" },
@@ -15,15 +15,16 @@ const fallbackSettings: SiteSettings = {
     { label: "יצירת קשר", path: paths.contact },
   ],
   footerLinks: [
-    { label: "פרטיות — טיוטה", path: paths.privacy },
-    { label: "נגישות — טיוטה", path: paths.accessibility },
+    { label: "מדיניות פרטיות", path: paths.privacy },
+    { label: "הצהרת נגישות", path: paths.accessibility },
   ],
   featuredPostIds: [],
   featuredTourIds: [],
 };
 export function SiteLayout({
   settings = fallbackSettings,
-  notice = "סביבת פיתוח — לבירור פרטים עדכניים פנו אלינו.",
+  notice = "לבירור פרטים עדכניים פנו אלינו.",
+  showReviewNote = false,
   editorial = true,
   presentation,
   additionalFooterLinks = [],
@@ -31,6 +32,7 @@ export function SiteLayout({
 }: {
   settings?: SiteSettings;
   notice?: string;
+  showReviewNote?: boolean;
   editorial?: boolean;
   presentation?: Record<string, string>;
   additionalFooterLinks?: SiteSettings["footerLinks"];
@@ -41,17 +43,35 @@ export function SiteLayout({
   const location = useLocation();
   useEffect(() => {
     if (menu.current) menu.current.open = false;
-  }, [location.pathname]);
+  }, [location.key]);
+  useEffect(() => {
+    const panel = menu.current;
+    if (!panel) return;
+    function closeOutside(event: Event) {
+      if (panel?.open && event.target instanceof Node && !panel.contains(event.target)) {
+        panel.open = false;
+      }
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, []);
   useEffect(() => {
     if (!header.current) return;
     const measure = () => {
+      if (menu.current?.open && !menu.current.offsetWidth) menu.current.open = false;
       const height = header.current?.getBoundingClientRect().height ?? 0;
       const tall = height > window.innerHeight * .45;
       header.current?.classList.toggle("site-header-tall", tall);
       document.documentElement.style.setProperty("--site-header-height", `${tall ? 0 : height}px`);
     };
     measure();
-    const observer = new ResizeObserver(measure); observer.observe(header.current);
+    const observer = new ResizeObserver(measure);
+    observer.observe(header.current);
+    if (menu.current) observer.observe(menu.current);
     window.addEventListener("resize", measure);
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); document.documentElement.style.removeProperty("--site-header-height"); };
   }, []);
@@ -64,7 +84,7 @@ export function SiteLayout({
     : settings.navigation;
   const navigation = navigationLinks.map((link) => (
     <li key={link.path}>
-      <NavLink end={link.path === "/"} to={link.path}>
+      <NavLink end={link.path === "/"} to={link.path} prefetch="intent">
         {link.label}
       </NavLink>
     </li>
@@ -86,9 +106,20 @@ export function SiteLayout({
             <ul>{navigation}</ul>
           </nav>
           {editorial && (
-            <Link to={paths.contact} className="editorial-header-contact">
-              בואו נדבר <span aria-hidden="true">←</span>
-            </Link>
+            <>
+              <a
+                className="header-phone"
+                href={`tel:${settings.contact.phone.replace(/[ -]/g, "")}`}
+                aria-label={`התקשרו אלינו ${settings.contact.phone}`}
+              >
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+                  <path d="M7.5 3H4.4A1.4 1.4 0 0 0 3 4.5C3.8 13.4 10.6 20.2 19.5 21a1.4 1.4 0 0 0 1.5-1.4v-3.1l-5-2.1-2 2.2a16.6 16.6 0 0 1-6.6-6.6L9.6 8Z" />
+                </svg>
+              </a>
+              <Link to={paths.contact} prefetch="intent" className="editorial-header-contact">
+                בואו נדבר <Arrow />
+              </Link>
+            </>
           )}
           <details
             className="mobile-menu"
@@ -101,19 +132,20 @@ export function SiteLayout({
             }}
           >
             <summary>
-              תפריט <span aria-hidden="true">☰</span>
+              <span className="menu-label">תפריט</span>
+              <span className="menu-icon" aria-hidden="true" />
             </summary>
             <nav
               aria-label="ניווט ראשי במובייל"
-              onClick={() => {
-                if (menu.current) menu.current.open = false;
+              onClick={(event) => {
+                if (menu.current && event.target instanceof Element && event.target.closest("a")) menu.current.open = false;
               }}
             >
               <ul>
                 {navigation}
                 {editorial && (
                   <li>
-                    <Link to={paths.contact}>יצירת קשר</Link>
+                    <NavLink to={paths.contact} prefetch="intent">יצירת קשר <Arrow /></NavLink>
                   </li>
                 )}
               </ul>
@@ -121,9 +153,6 @@ export function SiteLayout({
           </details>
         </div>
       </header>
-      <div className="sample-notice" role="note">
-        <div className="container">{notice}</div>
-      </div>
       <main id="main-content" className="container main-content" tabIndex={-1}>
         {children}
       </main>
@@ -149,16 +178,16 @@ export function SiteLayout({
           </nav>
           <div className="footer-contact">
             <p className="footer-label">כל מסע מתחיל בשיחה</p>
-            <p>נשמח לשמוע על המסע הבא שלכם.</p>
+            <p>{notice}</p>
             <ContactLinks settings={settings} presentation={presentation} />
             <Link to={paths.contact} className="editorial-text-link">לכל דרכי הקשר <span aria-hidden="true">←</span></Link>
           </div>
           </div>
           <div className="footer-bottom">
           <nav aria-label="קישורים בתחתית האתר"><ul>{[...settings.footerLinks, ...additionalFooterLinks.filter(link => !settings.footerLinks.some(existing => existing.path === link.path))].filter((link) => [paths.privacy, paths.accessibility, "/prices-and-terms/"].some(path => path === link.path)).map((link) => <li key={link.path}><Link to={link.path}>{link.label}</Link></li>)}</ul></nav>
-          <p className="footer-note">
-            סביבת פיתוח · התוכן מהאתר הקיים וטעון בדיקה לפני פרסום
-          </p>
+          {showReviewNote && (
+            <p className="footer-note">סביבת פיתוח · התוכן מהאתר הקיים וטעון בדיקה לפני פרסום</p>
+          )}
           </div>
         </div>
       </footer>

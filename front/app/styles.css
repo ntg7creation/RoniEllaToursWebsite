@@ -150,11 +150,41 @@ nav a[aria-current="page"] {
 .mobile-menu {
   display: none;
 }
-.sample-notice {
-  background: #e9ede4;
-  color: #4e5b48;
-  padding-block: 0.45rem;
-  font-size: 0.81rem;
+.mobile-menu > summary {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+  padding: 0.5rem 0.7rem;
+  min-height: 44px;
+  font-size: 0.9rem;
+  border: 1px solid #c3cfba;
+  border-radius: 0.4rem;
+}
+.mobile-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.mobile-menu > nav {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  top: 100%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 0.5rem 1rem;
+  box-shadow: 0 15px 20px #21352014;
+  border-radius: 0 0 0.75rem 0.75rem;
+}
+.mobile-menu nav ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.mobile-menu nav a {
+  display: block;
+  padding: 0.75rem 0.5rem;
+  text-decoration: none;
+  font-size: 0.95rem;
 }
 .breadcrumbs {
   margin: 0.25rem 0 2rem;
@@ -356,21 +386,6 @@ nav a[aria-current="page"] {
 .destination-card:hover {
   border-color: #92a88c;
   box-shadow: 0 8px 22px #183b2a08;
-}
-.card-topline {
-  padding: 1.3rem 1.5rem 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.card-topline .eyebrow {
-  margin: 0;
-}
-.card-index {
-  font:
-    italic 2.5rem/1 Georgia,
-    serif;
-  color: #bac5b3;
 }
 .card-body {
   padding: 1.3rem 1.5rem 1.5rem;
@@ -613,7 +628,7 @@ blockquote {
   grid-column: 2;
   grid-row: 1;
   position: sticky;
-  top: 1.5rem;
+  top: var(--header-offset);
 }
 .tour-main {
   grid-column: 1;
@@ -721,19 +736,22 @@ blockquote {
 }
 .expand-icon {
   display: inline-block;
-  width: 0.65rem;
-  height: 0.65rem;
-  border-inline-end: 1.5px solid;
-  border-bottom: 1.5px solid;
-  transform: rotate(45deg);
+  width: 1.1rem;
+  height: 1.1rem;
+  position: relative;
   flex-shrink: 0;
 }
+.expand-icon::before,
+.expand-icon::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1px) 0;
+  background: currentColor;
+}
+.expand-icon::after { transform: rotate(90deg); transition: transform 180ms ease; }
+.day-card[open] .expand-icon::after { transform: none; }
 .disclosure .expand-icon {
   display: none;
-}
-.disclosure[open] .expand-icon,
-.day-card[open] .expand-icon {
-  transform: rotate(225deg);
 }
 .day-list {
   display: grid;
@@ -947,8 +965,8 @@ th {
   grid-column: 2;
   grid-row: 1;
   position: sticky;
-  top: 1.5rem;
-  max-height: calc(100vh - 3rem);
+  top: var(--header-offset);
+  max-height: calc(100dvh - var(--header-offset) - 1rem);
   overflow-y: auto;
 }
 .reading-toc {
@@ -1066,15 +1084,16 @@ th {
   margin-top: 2rem;
 }
 .skip-link {
-  position: absolute;
-  z-index: 10;
-  top: -8rem;
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  transform: translateY(-110%);
   inset-inline-start: 1rem;
   padding: 0.8rem;
   background: var(--paper);
 }
 .skip-link:focus {
-  top: 1rem;
+  transform: translateY(1rem);
 }
 @media (max-width: 72rem) {
   .desktop-nav {
@@ -1087,42 +1106,6 @@ th {
   }
   .mobile-menu {
     display: block;
-  }
-  .mobile-menu > summary {
-    display: flex;
-    gap: 0.65rem;
-    align-items: center;
-    list-style: none;
-    cursor: pointer;
-    padding: 0.5rem 0.7rem;
-    min-height: 44px;
-    font-size: 0.9rem;
-    border: 1px solid #c3cfba;
-    border-radius: 0.4rem;
-  }
-  .mobile-menu > summary::-webkit-details-marker {
-    display: none;
-  }
-  .mobile-menu > nav {
-    position: absolute;
-    z-index: 3;
-    inset-inline: 0;
-    top: 100%;
-    background: var(--paper);
-    border: 1px solid var(--line);
-    padding: 0.5rem 1rem;
-    box-shadow: 0 15px 20px #21352014;
-    border-radius: 0 0 0.75rem 0.75rem;
-  }
-  .mobile-menu nav ul {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .mobile-menu nav a {
-    display: block;
-    padding: 0.75rem 0.5rem;
-    text-decoration: none;
-    font-size: 0.95rem;
   }
   .home-hero {
     padding: 2.5rem;
@@ -1144,8 +1127,7 @@ th {
   .grid {
     gap: 1rem;
   }
-  .card-body,
-  .card-topline {
+  .card-body {
     padding-inline: 1.15rem;
   }
 }
@@ -1269,11 +1251,6 @@ th {
   .brand {
     gap: 0.45rem;
   }
-  .sample-notice {
-    font-size: 0.74rem;
-    line-height: 1.65;
-    padding-block: 0.5rem;
-  }
   .main-content {
     padding-top: 1.2rem;
   }
@@ -1336,14 +1313,8 @@ th {
   .card-body {
     padding: 1.1rem 1.4rem 1.3rem;
   }
-  .card-topline {
-    padding: 1.2rem 1.4rem 0;
-  }
   .card h2 {
     font-size: 1.35rem;
-  }
-  .card-index {
-    font-size: 2.2rem;
   }
   .trip-facts > div {
     padding-block: 0.6rem;
@@ -1417,8 +1388,6 @@ th {
     padding: 1.2rem;
   }
   .day-card .expand-icon {
-    width: 0.5rem;
-    height: 0.5rem;
     margin-inline-start: 0;
   }
   .price-section {
@@ -1478,6 +1447,6 @@ th {
 .editorial-photograph.guide-portrait { margin:0; border-radius:50%; overflow:hidden; flex-shrink:0; }
 .editorial-photograph.guide-portrait>img { width:100%; height:100%; object-fit:cover; }
 .editorial-person>.guide-portrait { width:4.8rem; height:4.8rem; }
-.guide-card>.guide-portrait { width:7rem; height:7rem; }
+.guide-card > .guide-portrait { width: min(7rem, 100%); aspect-ratio: 1; }
 @media (max-width:640px) { .editorial-person>.guide-portrait { width:3.5rem; height:3.5rem; } }
 @media (max-width: 640px) { .content-image-block.align-left, .content-image-block.align-right { float: none; width: 100%; margin-inline: 0; } }

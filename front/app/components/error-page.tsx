@@ -15,11 +15,12 @@ export function ErrorPage() {
       <PageHeading title={title} />
       <p>
         {status === 404
-          ? "הכתובת אינה קיימת באתר ההדגמה. אפשר לחזור לראשי ולבחור עמוד מהתפריט."
+          ? "ייתכן שהקישור השתנה או שהעמוד הוסר. אפשר לחזור לדף הבית או לבחור מסע אחר."
           : "נסו לרענן את העמוד בעוד כמה רגעים. אפשר גם ליצור איתנו קשר."}
       </p>
       <p>
-        <Link to={paths.home}>לעמוד הראשי</Link> ·{" "}
+        <Link to={paths.home}>לדף הבית</Link> ·{" "}
+        {status === 404 && <><Link to={paths.tours}>לכל הטיולים</Link> ·{" "}</>}
         <Link to={paths.contact}>יצירת קשר</Link>
       </p>
       {status === 503 && (

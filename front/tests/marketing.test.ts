@@ -26,6 +26,30 @@ test('tour cards, itineraries and prices use the reviewed departures while the G
   assert.equal(site.gallery!.photos.length, 123);
 });
 
+test('imported blog archives list each linked public article in source order and respect curated cards', async () => {
+  const site = await (await LocalContentRepository.load()).getPublicContent();
+  const blog = site.pages.find(page => page.pageType === 'blog')!;
+  const archives = site.pages.filter(page => page.pageType === 'authorArchive' || page.pageType === 'categoryArchive');
+  assert.equal(archives.length, 4);
+  for (const archive of archives) {
+    const { page, content } = pageView(site, archive);
+    const expected = blog.cards.filter(card => archive.pageType === 'categoryArchive'
+      || site.pages.find(article => article.id === card.pageId)?.author?.pageId === archive.id);
+    assert.ok(expected.length);
+    assert.deepEqual(page.cards, expected);
+    assert.equal(archive.cards.length, 0, 'The source snapshot is immutable');
+    assert.equal(page.seo.canonicalPath, archive.path);
+    const graph = buildPageSeo(page, content, 'https://roniellatours.com').structuredData['@graph'];
+    assert.ok(graph.some(item => item['@type'] === 'CollectionPage' && item.url === 'https://roniellatours.com' + archive.path));
+  }
+  const category = archives.find(page => page.pageType === 'categoryArchive')!;
+  const curated = { ...category, cards: blog.cards.slice(1, 3).reverse() };
+  assert.deepEqual(pageView(site, curated).page.cards, curated.cards);
+  const publicPages = site.pages.filter(page => page.id !== blog.cards[0]!.pageId);
+  const duplicate = { ...category, blocks: [...category.blocks, ...category.blocks] };
+  assert.deepEqual(pageView({ ...site, pages: publicPages }, duplicate).page.cards, blog.cards.slice(1));
+});
+
 test('verified WordPress query forms reach the final English URL in one redirect',async()=>{
   const site = await (await LocalContentRepository.load()).getPublicContent();
   const go = (path:string)=>archiveRedirectLocation(new URL(path,'https://roniellatours.com'),site.redirects);
@@ -36,6 +60,25 @@ test('verified WordPress query forms reach the final English URL in one redirect
   })) assert.equal(go(path),expected);
   assert.equal(go('/?p=999999&post_type=trips'),null);
   assert.equal(go('/?p=9&page_id=48'),null);
+});
+
+test('callback destination follows a single published tour listing and stays blank if ambiguous', async () => {
+  const site = await (await LocalContentRepository.load()).getPublicContent();
+  const destinations = site.pages.filter(page => page.pageType === 'destinationArchive');
+  for (const collection of destinations) {
+    for (const card of collection.cards) {
+      const trip = site.pages.find(page => page.id === card.pageId)!;
+      assert.equal(pageView(site, trip).tourDestination, collection.id);
+    }
+  }
+  const china = destinations.find(page => page.slug === 'china')!;
+  const card = china.cards[0]!;
+  const trip = site.pages.find(page => page.id === card.pageId)!;
+  assert.equal(pageView(site, site.pages.find(page => page.path === '/contact/')!).tourDestination, undefined);
+  const unlisted = site.pages.filter(page => page.id !== china.id);
+  assert.equal(pageView({ ...site, pages: unlisted }, trip).tourDestination, undefined);
+  const shared = site.pages.map(page => page.slug === 'greece' ? { ...page, cards: [card] } : page);
+  assert.equal(pageView({ ...site, pages: shared }, trip).tourDestination, undefined);
 });
 
 test('inclusive date ranges, legacy RTL dates and tentative durations',()=>{

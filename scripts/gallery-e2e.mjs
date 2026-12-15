@@ -51,7 +51,26 @@ try {
     assert.equal(await page.locator('.gallery-viewer[open]').count(), 1);
     const initial = await page.locator('.gallery-viewer img').getAttribute('src');
     await page.keyboard.press('ArrowLeft');
-    assert.notEqual(await page.locator('.gallery-viewer img').getAttribute('src'), initial);
+    const viewerImage = page.locator('.gallery-viewer img');
+    const next = await viewerImage.getAttribute('src');
+    assert.notEqual(next, initial);
+    if (width === 390) {
+      const stage = page.locator('.gallery-viewer-stage');
+      const touch = { pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: 180, clientY: 290 };
+      const swipe = async (dx, dy = 0, pinch = false) => {
+        await stage.dispatchEvent('pointerdown', touch);
+        if (pinch) await stage.dispatchEvent('pointerdown', { ...touch, isPrimary: false, pointerId: 2 });
+        await stage.dispatchEvent('pointerup', { ...touch, clientX: touch.clientX + dx, clientY: touch.clientY + dy });
+      };
+      await swipe(-100);
+      assert.equal(await viewerImage.getAttribute('src'), initial, 'Swipe left goes back in RTL');
+      await swipe(15);
+      await swipe(70, 90);
+      await swipe(100, 0, true);
+      assert.equal(await viewerImage.getAttribute('src'), initial, 'Ignore short, vertical and multi-touch gestures');
+      await swipe(100);
+      assert.equal(await viewerImage.getAttribute('src'), next, 'Swipe right advances in RTL');
+    }
     if ([1440,390].includes(width)) await page.screenshot({ path: fileURLToPath(new URL(`viewer-${width}.png`, output)) });
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.gallery-viewer[open]').count(), 0);

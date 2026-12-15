@@ -1,5 +1,6 @@
 import { SiteText } from "./site-content-context";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
+import { ItineraryControls, TourActions } from "./itinerary-controls";
 import { Link } from "react-router";
 import { paths } from "@roniella/shared";
 import type {
@@ -11,8 +12,7 @@ import { copy } from "./site-content-context";
 import { ArchiveBlocks, Videos } from "./archive-blocks";
 import { ContactLinks } from "./layout";
 import {CallbackForm} from "./callback-form";
-import {WhatsAppIcon} from "./social-links";
-import {socialLinks} from "@roniella/shared/callback";
+import { WhatsAppLink } from "./social-links";
 import { AdminBlockButton, AdminEditButton, AdminManageButton, AdminPhotoButton } from "./admin-context";
 import {
   blockText,
@@ -28,7 +28,8 @@ import {
 } from "./editorial-config";
 
 type PageProps = { page: SitePage; content: PublicSiteContent };
-import { Photograph, CompassRose, PagePhotograph } from "./travel-visuals";
+import { Arrow, Photograph, CompassRose, PagePhotograph } from "./travel-visuals";
+import { TravelCard } from "./travel-card";
 import { guidePortrait } from './editor-sections';
 const reservedAnchors = new Set([
   "journy",
@@ -57,12 +58,7 @@ function EditorialContact({ content }: { content: PublicSiteContent }) {
         <p>{copy(content, "contact.body")}</p>
       </div>
       <div>
-        <a
-          className="editorial-button light"
-          href={socialLinks(content.presentation).whatsapp} target="_blank" rel="noopener noreferrer"
-        >
-          <WhatsAppIcon/> לשיחה בוואטסאפ <span aria-hidden="true">←</span>
-        </a>
+        <WhatsAppLink presentation={content.presentation} />
         <ContactLinks settings={content.siteSettings} presentation={content.presentation} />
       </div>
       <CallbackForm content={content}/>
@@ -73,17 +69,14 @@ function EditorialContact({ content }: { content: PublicSiteContent }) {
 function Team({
   content,
   tour,
-  home,
 }: {
   content: PublicSiteContent;
   tour?: SitePage;
-  home?: SitePage;
 }) {
   const page = content.pages.find((p) => p.pageType === "guides");
   if (!page) return null;
   const groups = guideProfiles(page).filter(group => {
     if (tour?.tourDetails) return tour.tourDetails.guide.includes(group.title.split(" ").at(-1)!);
-    if (home) return home.blocks.some(block => block.type === "heading" && block.text === group.title);
     return true;
   });
   if (!groups.length) return null;
@@ -105,8 +98,9 @@ function Team({
         {groups.map((g) => {
           const bio = g.blocks.find((b) => b.type === "paragraph");
           const portrait=guidePortrait(g.blocks);
+          const anchor = g.anchors.find(id => id.startsWith("guide-"));
           return (
-            <article className="editorial-person" key={g.title}>
+            <article className="editorial-person" key={anchor}>
               {portrait?<Photograph name={portrait.mediaId} alt={portrait.alt} showCaption={false} className="guide-portrait"/>:<span className="person-initials" aria-hidden="true">
                 {g.title
                   .split(" ")
@@ -114,12 +108,9 @@ function Team({
                   .join("")}
               </span>}
               <div>
-                <h3>{g.title}</h3>
-                <AdminManageButton pageId={page.id} mode="guides" guideAnchor={g.anchors.find(id=>id.startsWith('guide-'))}>עריכת איש הצוות והתמונה / Edit guide profile and portrait</AdminManageButton>
+                <h3><Link to={`${paths.guides}#${anchor}`}>{g.title} <Arrow /></Link></h3>
+                <AdminManageButton pageId={page.id} mode="guides" guideAnchor={anchor}>עריכת איש הצוות והתמונה / Edit guide profile and portrait</AdminManageButton>
                 <p>{bio ? blockText(bio).split(/\n+/)[0] : ""}</p>
-                <Link to={`${paths.guides}#${g.anchors[0]}`}>
-                  להמשך ההיכרות <span aria-hidden="true">←</span>
-                </Link>
               </div>
             </article>
           );
@@ -129,71 +120,45 @@ function Team({
   );
 }
 
-function DepartureCards({ page, content }: PageProps) {
+function TravelerStories({ reviews }: { reviews: ReturnType<typeof homeReviews> }) {
   return (
-    <div className="editorial-trip-grid">
-      {content.siteSettings.featuredTourIds
-        .map(pageId=>page.cards.find(card=>card.pageId===pageId) ?? {pageId,summary:""})
-        .map((card) => {
-          const target = content.pages.find((p) => p.id === card.pageId)!;
-          const displayTitle = target.displayTitle ?? target.title;
-          const facts = cardCopy(target, sourceCard(target, content)?.summary ?? card.summary);
-          const period =
-            target.title.match(/[א-ת]+\s+\d{4}/)?.[0] ?? "לבירור מועדים";
-          const sourceGuide = target.blocks.find(
-            (b) =>
-              b.type === "heading" && b.level === 2 && b.text.includes("עם "),
-          );
-          return (
-            <article className="editorial-trip-card" key={target.id}>
-              <PagePhotograph page={target} placeholder />
-              <div className="editorial-trip-copy">
-                <AdminEditButton scope="trip" contentKey={target.id}>עריכת כל פרטי הטיול / Edit tour details and dates</AdminEditButton>
-                <p className="editorial-kicker">
-                  {(target.tourDetails ? facts.dates : period) || 'מועד יפורסם בהמשך'} · מסע תרבות והיסטוריה
-                </p>
-                <h3>
-                  <Link to={target.path} aria-label={`${displayTitle} — ${target.title}`}>
-                    {displayTitle}
-                  </Link>
-                </h3>
-                <p>
-                  {facts.summary}
-                </p>
-                <dl className="editorial-card-facts">
-                  <div>
-                    <dt>מועד ומשך</dt>
-                    <dd>
-                      <bdi dir="ltr">{facts.dates}</bdi>
-                      {facts.duration && <span> · {facts.duration}</span>}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>הדרכה</dt>
-                    <dd>
-                      {target.tourDetails ? facts.guide : sourceGuide ? blockText(sourceGuide).split(/\n+/).filter(Boolean).at(-1) : ""}
-                    </dd>
-                  </div>
-                </dl>
-                <Link
-                  className="editorial-text-link"
-                  to={target.path}
-                  aria-label={`למסלול ולפרטי המסע: ${target.title}`}
-                >
-                  למסלול ולפרטי המסע <span aria-hidden="true">←</span>
-                </Link>
-              </div>
-            </article>
-          );
-        })}
+    <div className="editorial-quotes">
+      {reviews.map(({ name, quote, source }) => {
+        const excerpt = quote.length > 180 ? quote.slice(0, 170).replace(/\s+\S*$/, "") : null;
+        const story = <blockquote><p dir="auto">{quote}</p></blockquote>;
+        return (
+          <figure key={name}>
+            <figcaption>
+              <span className="editorial-quote-mark" aria-hidden="true">״</span>
+              <strong><bdi>{name}</bdi></strong>
+              <span>{source}</span>
+            </figcaption>
+            {excerpt ? (
+              <details className="traveler-story">
+                <summary>
+                  <span className="story-teaser" dir="auto">{excerpt}…</span>
+                  <span className="story-expand"><SiteText contentKey="text.editorial.text2" /></span>
+                  <span className="story-collapse">סגירת הסיפור</span>
+                  <span className="visually-hidden"> — <bdi>{name}</bdi></span>
+                </summary>
+                {story}
+              </details>
+            ) : story}
+          </figure>
+        );
+      })}
     </div>
   );
 }
 
 export function EditorialHome({ page, content }: PageProps) {
   const reviews = homeReviews(content);
-  const posts = content.siteSettings.featuredPostIds
-    .map(pageId=>page.cards.find(card=>card.pageId===pageId) ?? {pageId,summary:""});
+  function featuredCard(id: string) {
+    const target = content.pages.find(item => item.id === id)!;
+    const homeCard = page.cards.find(card => card.pageId === id);
+    const summary = target.pageType === "tour" ? sourceCard(target, content)?.summary : homeCard?.summary;
+    return <TravelCard key={id} page={target} summary={summary ?? homeCard?.summary ?? ""} featured />;
+  }
   const headings = page.blocks.flatMap(block => block.type === 'heading' ? [block.text] : []);
   const rank = (destination: SitePage) => {
     const position = headings.indexOf(destination.title);
@@ -213,12 +178,15 @@ export function EditorialHome({ page, content }: PageProps) {
           <p className="editorial-kicker">{copy(content, "home.hero.kicker")}</p>
           <h1>{copy(content, "home.hero.heading")}</h1>
           <p className="editorial-hero-description">{copy(content, "home.hero.description")}</p>
-          <Link className="editorial-button" to={paths.tours}>
-            לראות את הטיולים <span aria-hidden="true">←</span>
-          </Link>
-          <a className="hero-discover-link" href="#destinations">להכיר את היעדים שלנו <span aria-hidden="true">↓</span></a>
+          <div className="hero-actions">
+            <Link className="editorial-button" to={paths.tours} prefetch="intent">
+              לראות את הטיולים <Arrow />
+            </Link>
+            <a className="hero-discover-link" href="#destinations">להכיר את היעדים שלנו <Arrow down /></a>
+          </div>
         </div>
-        <Photograph name={page.heroMediaId ?? "samarkand"} slot="home.hero" priority className="editorial-hero-photo" showEditButton={false} />
+        <Photograph name={page.heroMediaId ?? "samarkand"} slot="home.hero" priority sizes="max(100vw, 760px)"
+          className="editorial-hero-photo" showCaption={false} showEditButton={false} />
       </header>
       <section className="travel-welcome">
         <div className="welcome-heading">
@@ -243,12 +211,12 @@ export function EditorialHome({ page, content }: PageProps) {
           {destinations.map((destination, index) => {
             const legacy = destination.path.includes('uzbekistan') ? 'uzbekistan' : destination.path.includes('china') ? 'china' : '';
             const details = destination.destinationDetails;
-            return <article className={`destination-feature destination-${index % 2 ? 'china' : 'uzbekistan'}`} key={destination.id}>
-              <PagePhotograph page={destination} placeholder />
+            return <article className="destination-feature" key={destination.id}>
+              <PagePhotograph page={destination} placeholder linked />
               <div className="destination-feature-copy">
                 <AdminManageButton pageId={destination.id} mode="settings" collection="destinationArchive">עריכת היעד, המועד והתמונה / Edit destination, dates and photo</AdminManageButton>
-                <div><p className="editorial-kicker"><bdi>{String(index + 1).padStart(2, '0')}</bdi> · {legacy ? copy(content, `home.${legacy}.kicker`) : 'היעדים שלנו'}</p><h3><Link to={destination.path}>{destination.displayTitle ?? destination.title}</Link></h3></div>
-                <div><p>{details?.summary ?? (legacy ? copy(content, `home.${legacy}.body`) : '')}</p>{details?.dates && <p className="destination-date">מועד הנסיעה: <bdi>{details.dates}</bdi></p>}<Link to={destination.path} className="editorial-text-link">לגלות את היעד <span aria-hidden="true">←</span></Link></div>
+                <div><p className="editorial-kicker"><bdi>{String(index + 1).padStart(2, '0')}</bdi> · {legacy ? copy(content, `home.${legacy}.kicker`) : 'היעדים שלנו'}</p><h3><Link to={destination.path} prefetch="intent">{destination.displayTitle ?? destination.title}</Link></h3></div>
+                <div><p>{details?.summary ?? (legacy ? copy(content, `home.${legacy}.body`) : '')}</p>{details?.dates && <p className="destination-date">מועד הנסיעה: <bdi>{details.dates}</bdi></p>}<Link to={destination.path} className="editorial-text-link">לגלות את היעד <Arrow /></Link></div>
               </div>
             </article>;
           })}
@@ -304,10 +272,11 @@ export function EditorialHome({ page, content }: PageProps) {
             כל הטיולים <span aria-hidden="true">←</span>
           </Link>
         </div>
-        <DepartureCards page={page} content={content} />
-
+        <div className="grid page-cards">
+          {content.siteSettings.featuredTourIds.map(featuredCard)}
+        </div>
       </section>
-      <Team content={content} home={page} />
+      <Team content={content} />
       <section className="editorial-traveler-stories">
         <div className="editorial-section-heading">
           <div>
@@ -319,28 +288,16 @@ export function EditorialHome({ page, content }: PageProps) {
             לכל ההמלצות ←
           </Link>
         </div>
-        <div className="editorial-quotes">
-          {reviews.map((r) => (
-            <figure key={r.name}>
-              <span className="editorial-quote-mark" aria-hidden="true">
-                ״
-              </span>
-              <blockquote>
-                <p>{r.quote}</p>
-              </blockquote>
-              <figcaption>
-                <strong>
-                  <bdi>{r.name}</bdi>
-                </strong>
-                <span>{r.source}</span>
-              </figcaption>
-              <details>
-                <summary><SiteText contentKey="text.editorial.text2" /></summary>
-                <p>{r.quote}</p>
-              </details>
-            </figure>
-          ))}
-        </div>
+        <TravelerStories reviews={reviews.slice(0, 2)} />
+        {reviews.length > 2 && (
+          <details className="more-stories">
+            <summary>
+              <span className="story-expand">עוד סיפורים מהמסעות</span>
+              <span className="story-collapse">הצגת פחות סיפורים</span>
+            </summary>
+            <TravelerStories reviews={reviews.slice(2)} />
+          </details>
+        )}
       </section>
       <section className="travel-journal">
         <div className="editorial-section-heading">
@@ -354,33 +311,8 @@ export function EditorialHome({ page, content }: PageProps) {
             לכל המאמרים ←
           </Link>
         </div>
-        <div className="editorial-articles">
-          {posts.map((card, i) => {
-            const post = content.pages.find((p) => p.id === card.pageId)!;
-            return (
-              <article key={post.id}>
-                <span className="editorial-article-number" aria-hidden="true">
-                  0{i + 1}
-                </span>
-                <div>
-                  <p className="editorial-kicker"><SiteText contentKey="text.editorial.text3" /></p>
-                  <PagePhotograph page={post} />
-                  <AdminManageButton pageId={post.id} mode="settings" collection="article">עריכת המאמר והתמונה / Edit article and photo</AdminManageButton>
-                  <h3>
-                    <Link to={post.path}>{post.title}</Link>
-                  </h3>
-                  <p>{cardCopy(post, card.summary).summary}</p>
-                  <Link
-                    className="editorial-text-link"
-                    to={post.path}
-                    aria-label={`להמשך הקריאה: ${post.title}`}
-                  >
-                    להמשך הקריאה ←
-                  </Link>
-                </div>
-              </article>
-            );
-          })}
+        <div className="grid page-cards">
+          {content.siteSettings.featuredPostIds.map(featuredCard)}
         </div>
       </section>
       <EditorialContact content={content} />
@@ -388,50 +320,11 @@ export function EditorialHome({ page, content }: PageProps) {
   );
 }
 
-function useJourneyControls() {
-  const root = useRef<HTMLDivElement>(null);
-  const saved = useRef<boolean[] | null>(null);
-  const [interactive, setInteractive] = useState(false);
-  useEffect(() => {
-    setInteractive(true);
-    const beforePrint = () => {
-      if (saved.current) return;
-      const details = [...(root.current?.querySelectorAll("details") ?? [])];
-      saved.current = details.map((d) => d.open);
-      details.forEach((d) => {
-        d.open = true;
-      });
-    };
-    const afterPrint = () => {
-      root.current?.querySelectorAll("details").forEach((d, i) => {
-        d.open = saved.current?.[i] ?? d.open;
-      });
-      saved.current = null;
-    };
-    window.addEventListener("beforeprint", beforePrint);
-    window.addEventListener("afterprint", afterPrint);
-    return () => {
-      window.removeEventListener("beforeprint", beforePrint);
-      window.removeEventListener("afterprint", afterPrint);
-    };
-  }, []);
-  return {
-    root,
-    interactive,
-    setDaysOpen(open: boolean) {
-      root.current
-        ?.querySelectorAll<HTMLDetailsElement>(".editorial-day")
-        .forEach((d) => {
-          d.open = open;
-        });
-    },
-  };
-}
 
 export function EditorialTour({ page, content }: PageProps) {
   const sections = tourSections(page);
   const details = cardCopy(page, sourceCard(page, content)?.summary ?? "");
-  const controls = useJourneyControls();
+  const journey = useRef<HTMLDivElement>(null);
   const intro = sections.overview.filter(
     (b) =>
       (b.type === "paragraph" || b.type === "heading") &&
@@ -449,7 +342,7 @@ export function EditorialTour({ page, content }: PageProps) {
     <article className="editorial-tour">
       <header className="editorial-tour-hero">
         <div className="editorial-hero-copy">
-          <p className="editorial-kicker"><bdi dir="ltr">{details.dates}</bdi> · מסע תרבות והיסטוריה</p>
+          <p className="editorial-kicker"><SiteText contentKey="text.pages.text4" /></p>
           <h1>{displayHeading(page)}</h1>
           <p className="editorial-tour-subtitle">
             {details.summary}
@@ -470,11 +363,9 @@ export function EditorialTour({ page, content }: PageProps) {
             {details?.price && <div><dt>מחיר</dt><dd>{details.price}</dd></div>}
             {details?.status && <div><dt>סטטוס הרשמה</dt><dd>{details.status}</dd></div>}
           </dl>
-          <a href="#contact" className="editorial-button">
-            לשיחה על הטיול <span aria-hidden="true">←</span>
-          </a>
+          <TourActions />
         </div>
-        <PagePhotograph page={page} priority placeholder />
+        <PagePhotograph page={page} priority placeholder sizes="(max-width: 56rem) 95vw, (max-width: 86rem) 50vw, 650px" />
       </header>
       <nav className="editorial-section-nav" aria-label="תוכן עמוד הטיול">
         <a href="#overview">על המסע</a>
@@ -484,18 +375,18 @@ export function EditorialTour({ page, content }: PageProps) {
         <a href="#include">מה כלול</a>
         <a href="#cost">מחיר ותנאים</a>
       </nav>
-      <div className="editorial-journey-printable" ref={controls.root}>
+      <div className="editorial-journey-printable" ref={journey}>
         <section className="editorial-overview" id="overview">
           <div>
             <p className="editorial-kicker"><SiteText contentKey="text.editorial.text7" /></p>
             <h2>על המסע</h2>
           </div>
           <div>
-            <ArchiveBlocks blocks={sourceBlocks(intro.slice(0, 2))} />
             <details className="editorial-disclosure">
               <summary><SiteText contentKey="text.editorial.text8" /></summary>
               <ArchiveBlocks blocks={sourceBlocks(sections.overview)} />
             </details>
+            <ArchiveBlocks blocks={sourceBlocks(intro.slice(0, 2))} />
           </div>
         </section>
         <section className="editorial-highlights">
@@ -523,25 +414,7 @@ export function EditorialTour({ page, content }: PageProps) {
               <p className="editorial-kicker">לאורך הדרך</p>
               <h2><SiteText contentKey="text.editorial.text11" /></h2>
             </div>
-            {controls.interactive && (
-              <div className="editorial-itinerary-controls">
-                <button
-                  type="button"
-                  onClick={() => controls.setDaysOpen(true)}
-                >
-                  פתיחת כל הימים
-                </button>
-                <button
-                  type="button"
-                  onClick={() => controls.setDaysOpen(false)}
-                >
-                  סגירת כל הימים
-                </button>
-                <button type="button" onClick={() => window.print()}>
-                  הדפסה
-                </button>
-              </div>
-            )}
+            <ItineraryControls scope={journey} />
           </div>
 
           <div className="editorial-day-list">

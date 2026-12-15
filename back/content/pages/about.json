@@ -12,7 +12,10 @@
   },
   "blocks": [
     {
-      "anchorIds": [],
+      "anchorIds": [
+        "reading-section-0",
+        "reading-section-1"
+      ],
       "links": [],
       "type": "heading",
       "level": 2,

@@ -30,6 +30,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <link rel="stylesheet" href="/assets/fonts/assistant.css" />
         <link rel="preload" href="/assets/editorial/font-01.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/assets/fonts/assistant-1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/assets/fonts/assistant-3.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/assets/editorial/font-03.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <Meta />
         <Links />
       </head>

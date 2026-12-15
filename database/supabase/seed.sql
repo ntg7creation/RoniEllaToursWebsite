@@ -1250,7 +1250,7 @@ I also want to express my eternal gratitude to Professor Dr. Eyal Miron, who acc
 סין
 
 מצרים', null, '[]', '[]', null, null, null, null, null, null, null, null),
-('page-fe5b238c-8e40-4c47-86ac-931d5f95672d', 0, 'heading', 'טיול מרתק בליווי והדרכה של מקצוענים', 2, '[]', '[]', null, null, null, null, null, null, null, null),
+('page-fe5b238c-8e40-4c47-86ac-931d5f95672d', 0, 'heading', 'טיול מרתק בליווי והדרכה של מקצוענים', 2, '["reading-section-0","reading-section-1"]', '[]', null, null, null, null, null, null, null, null),
 ('page-fe5b238c-8e40-4c47-86ac-931d5f95672d', 1, 'heading', 'טיולי העולם העתיק הינו עסק פרטי המנוהל על ידי מורי דרך מוסמכים מטעם משרד התיירות. אנו מארגנים טיולי בוטיק גאוגרפיים ולימודיים בארצות העולם העתיק ומעבר. בטיולנו אנו דואגים לרמה גבוהה של שירותים מקומיים ולדבר החשוב ביותר ההדרכה.', 4, '[]', '[]', null, null, null, null, null, null, null, null),
 ('page-fe5b238c-8e40-4c47-86ac-931d5f95672d', 2, 'heading', 'חשוב שההדרכה בטיול תהיה משמעותית, מעניינת ומהנה למטייל. בסמוך ולפני כל טיול אנו חוקרים שוב את האתרים בשטח מאחר וישנם שינויים, לכן אנו דואגים להיות מעודכנים ולתת למטיילנו את המיטב ולנצל את זמן הטיול באופן היעיל ביותר ומבלי לבזבז זמן עקב שינויים באתרים השונים.', 4, '[]', '[]', null, null, null, null, null, null, null, null),
 ('page-fe5b238c-8e40-4c47-86ac-931d5f95672d', 3, 'heading', 'מאחר וכל ארגון הטיול מתבצע על ידינו באופן אישי אנו זמינים 24/7 לכל שאלה/ בקשה או עזרה בכל נושא.', 4, '[]', '[]', null, null, null, null, null, null, null, null),

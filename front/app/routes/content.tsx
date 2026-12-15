@@ -16,7 +16,7 @@ import { ErrorPage } from "../components/error-page";
 import { SiteContentProvider } from "../components/site-content-context";
 import { generatedPageMiddleware, publicContentContext } from "../server/generated-pages.server";
 import {callbackCountries} from "@roniella/shared/callback";
-import { AdminEditButton, AdminManageButton, EditingPageProvider, BlockPositions } from "../components/admin-context";
+import { AdminEditButton, AdminManageButton, AdminPageTools, EditingPageProvider, BlockPositions } from "../components/admin-context";
 
 export const middleware = [generatedPageMiddleware];
 export {callbackAction as action} from "../server/callback.server";
@@ -32,13 +32,14 @@ export async function loader({ request, url, context }: LoaderFunctionArgs) {
   );
   if (!original) throw new Response("Not found", { status: 404 });
   if (url.pathname !== original.path) throw redirect(original.path + url.search, 301);
-  const { page, content, positions } = pageView(snapshot, original);
+  const { page, content, positions, tourDestination } = pageView(snapshot, original);
   const totalGalleryPhotos = snapshot.gallery?.photos.length ?? 0;
   return data(
     {
       content,
       page,
       positions,
+      tourDestination,
       canonical: absoluteUrl(page.seo.canonicalPath, serverConfig.siteOrigin),
       seo: buildPageSeo(page, content, serverConfig.siteOrigin, serverConfig.noindex),
       noindex: serverConfig.noindex,
@@ -75,13 +76,14 @@ export const meta: MetaFunction<typeof loader> = ({
   ];
 };
 export default function ContentRoute() {
-  const { content, page, positions, totalGalleryPhotos, seo } = useLoaderData<typeof loader>();
+  const { content, page, positions, totalGalleryPhotos, seo, noindex } = useLoaderData<typeof loader>();
   const parent = seo.breadcrumbs.length > 2 ? seo.breadcrumbs[1] : undefined;
   const terms = content.pages.find(p => p.pageType === "terms");
   return (
     <SiteContentProvider content={content}><SiteLayout
       settings={content.siteSettings}
       notice={content.notice}
+      showReviewNote={noindex}
       editorial
       presentation={content.presentation}
       additionalFooterLinks={terms ? [{path:terms.path,label:terms.title}] : []}
@@ -92,7 +94,7 @@ export default function ContentRoute() {
           parent={parent}
         />
       )}
-      <div className="admin-page-tools">
+      <AdminPageTools>
         <AdminEditButton scope="page" contentKey={page.id}>עריכת העמוד / Edit page text</AdminEditButton>
         <AdminManageButton pageId={page.id} />
         <AdminManageButton pageId={page.id} mode="settings">עריכת פרטים ותמונה / Edit page details and image</AdminManageButton>
@@ -106,7 +108,7 @@ export default function ContentRoute() {
         {page.videos.length > 0 && <AdminEditButton scope="videos" contentKey={page.id}>עריכת טקסטי הסרטונים / Edit video descriptions</AdminEditButton>}
         <AdminEditButton scope="copy_all" contentKey="all">טקסטים נוספים באתר / Edit site-wide copy</AdminEditButton>
         <AdminEditButton scope="navigation" contentKey="all">עריכת התפריטים / Edit navigation labels</AdminEditButton>
-      </div>
+      </AdminPageTools>
       <EditingPageProvider value={page}><BlockPositions.Provider value={positions}><ArchivePageContent page={page} content={content} totalGalleryPhotos={totalGalleryPhotos} /></BlockPositions.Provider></EditingPageProvider>
     </SiteLayout></SiteContentProvider>
   );

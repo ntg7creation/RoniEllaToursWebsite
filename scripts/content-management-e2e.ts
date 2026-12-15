@@ -7,7 +7,13 @@ export async function exerciseContentManagement(page: Page, context: BrowserCont
   const path = '/tours/browser-new-trip/';
   assert.equal((await fetch(origin + path)).status, 404);
   await fetch(origin); await fetch(origin + '/tours/'); // Warm public HTML before changes.
-  await page.goto(origin); await page.getByRole('button', { name: editorLabel('ניהול טיולים') }).click();
+  await page.goto(origin);
+  const tools = page.locator('.admin-tools');
+  await tools.locator('summary').waitFor();
+  const wide = await page.evaluate(() => matchMedia('(min-width: 48rem)').matches);
+  assert.equal(await tools.evaluate(element => element.hasAttribute('open')), wide);
+  if (!wide) await tools.locator('summary').click();
+  await tools.getByRole('button', { name: editorLabel('ניהול טיולים') }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: editorLabel('הוספת טיול') }).click();
   assert.deepEqual((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations, []);
