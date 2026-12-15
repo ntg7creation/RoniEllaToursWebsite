@@ -27,6 +27,9 @@ try{
   for(const javaScriptEnabled of [false,true]){
     for(const width of [390,1440]){
       const context=await browser.newContext({javaScriptEnabled,viewport:{width,height:1000}});
+      // Only the hosted platform serves this script. Keep the local SSG review offline.
+      await context.route('http://127.0.0.1:4300/_vercel/insights/script.js', route =>
+        route.fulfill({ contentType: 'application/javascript', body: '' }));
       const page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
       page.on('console',message=>{if(message.type()==='error')errors.push(message.text())});
       for(const path of ['/','/blog/','/tours/','/blog/uzbekistan-silk-road/','/gallery/']){

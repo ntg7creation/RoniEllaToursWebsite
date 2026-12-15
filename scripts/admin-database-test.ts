@@ -96,8 +96,10 @@ try {
   await assert.rejects(db.query('select public.admin_set_drive_folder($1,$2)', [photoReference.folderUrl,'https://drive.google.com/drive/folders/staleFolder']),/Folder changed/);
   const photoSlot = async (slot = 'home.approach') => (await db.query<{ result: { mediaId: string | null; revision: string } }>('select public.admin_read_photo_slot($1) as result', [slot])).rows[0]!.result;
   const savePhoto = async (media: string | null, revision: string) => db.query('select public.admin_save_photo_slot($1,$2,$3)', ['home.approach',media,revision]);
-  assert.equal((await readPublic()).photoSlots, undefined, 'Default presentation is unchanged before any selection');
-  assert.deepEqual({ mediaId: (await photoSlot()).mediaId, revision: (await photoSlot()).revision }, { mediaId: 'samarkand', revision: '0' });
+  const defaults = await readPublic();
+  assert.equal(defaults.photoSlots, undefined, 'Default presentation is unchanged before any selection');
+  const defaultPhoto = (path: string) => defaults.pages.find(page => page.path === path)?.heroMediaId ?? 'samarkand';
+  assert.deepEqual({ mediaId: (await photoSlot()).mediaId, revision: (await photoSlot()).revision }, { mediaId: defaultPhoto('/about/'), revision: '0' });
   await db.exec('reset role; set role anon'); await assert.rejects(photoSlot(), /permission denied/); await assert.rejects(savePhoto(null,'0'), /permission denied/);
   await db.exec('reset role; set role authenticated'); await claims(outsider, otherSession); await assert.rejects(photoSlot(), /Admin access required/); await assert.rejects(savePhoto(null,'0'), /Admin access required/); await claims(admin,session);
   await assert.rejects(photoSlot('unknown'), /Unknown photo slot/);
@@ -105,7 +107,7 @@ try {
   await savePhoto(linkedPhoto.id,'0');
   assert.equal((await photoSlot()).mediaId, linkedPhoto.id);
   assert.equal((await readPublic()).photoSlots!['home.approach'],linkedPhoto.id);
-  assert.equal((await photoSlot('home.hero')).mediaId,'samarkand','The hero is independent of the approach photo');
+  assert.equal((await photoSlot('home.hero')).mediaId,defaultPhoto('/'),'The hero is independent of the approach photo');
   await assert.rejects(savePhoto('samarkand','0'), /Photo changed/);
   await savePhoto(null,(await photoSlot()).revision);
   assert.equal((await readPublic()).photoSlots!['home.approach'],null,'Explicit removal survives serialization');
