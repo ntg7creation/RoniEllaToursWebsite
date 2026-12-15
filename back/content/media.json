@@ -1359,5 +1359,97 @@
     "license": "זכויות השימוש לפי אתר המקור",
     "licenseUrl": "https://roniellatours.com/%D7%94%D7%98%D7%99%D7%95%D7%9C%D7%99%D7%9D-%D7%A9%D7%9C%D7%A0%D7%95/%D7%90%D7%95%D7%96%D7%91%D7%A7%D7%99%D7%A1%D7%98%D7%9F-2027-%D7%90%D7%A4%D7%A8%D7%99%D7%9C-2/",
     "sizes": "(max-width: 56rem) 100vw, 60vw"
+  },
+  {
+    "id": "site-album-cd681cd5b53f3baf2c83",
+    "width": 1600,
+    "height": 739,
+    "src": "/media/album-cd681cd5b53f3baf2c83-1600-d2f6e1dd0d00.jpg",
+    "variants": [
+      {
+        "src": "/media/album-cd681cd5b53f3baf2c83-480-1a92f30217f5.jpg",
+        "width": 480
+      },
+      {
+        "src": "/media/album-cd681cd5b53f3baf2c83-1600-d2f6e1dd0d00.jpg",
+        "width": 1600
+      }
+    ],
+    "alt": "מטיילים על החומה הסינית ליד מגדל אבן ויער ירוק",
+    "caption": "מטיילים על החומה הסינית ליד מגדל אבן ויער ירוק",
+    "author": "שם הצלם לא צוין",
+    "source": "https://photos.app.goo.gl/zgdjSyHAmB78Yfd19",
+    "license": "זכויות השימוש לפי אתר המקור",
+    "licenseUrl": "https://photos.app.goo.gl/zgdjSyHAmB78Yfd19",
+    "sizes": "(max-width: 56rem) 100vw, 60vw"
+  },
+  {
+    "id": "site-album-f2323e6f4f8bb1be434b",
+    "width": 1600,
+    "height": 1200,
+    "src": "/media/album-f2323e6f4f8bb1be434b-1600-fcbf44ebda75.jpg",
+    "variants": [
+      {
+        "src": "/media/album-f2323e6f4f8bb1be434b-480-8ff50398ffaa.jpg",
+        "width": 480
+      },
+      {
+        "src": "/media/album-f2323e6f4f8bb1be434b-1600-fcbf44ebda75.jpg",
+        "width": 1600
+      }
+    ],
+    "alt": "חצר פתוחה מול שער לבנים גבוה וצריחים",
+    "caption": "חצר פתוחה מול שער לבנים גבוה וצריחים",
+    "author": "שם הצלם לא צוין",
+    "source": "https://photos.app.goo.gl/zgdjSyHAmB78Yfd19",
+    "license": "זכויות השימוש לפי אתר המקור",
+    "licenseUrl": "https://photos.app.goo.gl/zgdjSyHAmB78Yfd19",
+    "sizes": "(max-width: 56rem) 100vw, 60vw"
+  },
+  {
+    "id": "site-album-d3607dfc8674f84e6b88",
+    "width": 1600,
+    "height": 1200,
+    "src": "/media/album-d3607dfc8674f84e6b88-1600-4d6a1c1ca73a.jpg",
+    "variants": [
+      {
+        "src": "/media/album-d3607dfc8674f84e6b88-480-1d3d44f187fa.jpg",
+        "width": 480
+      },
+      {
+        "src": "/media/album-d3607dfc8674f84e6b88-1600-4d6a1c1ca73a.jpg",
+        "width": 1600
+      }
+    ],
+    "alt": "צריח רחב המחופה אריחים כחולים ושער לבנים מקושת",
+    "caption": "צריח רחב המחופה אריחים כחולים ושער לבנים מקושת",
+    "author": "שם הצלם לא צוין",
+    "source": "https://photos.app.goo.gl/zgdjSyHAmB78Yfd19",
+    "license": "זכויות השימוש לפי אתר המקור",
+    "licenseUrl": "https://photos.app.goo.gl/zgdjSyHAmB78Yfd19",
+    "sizes": "(max-width: 56rem) 100vw, 60vw"
+  },
+  {
+    "id": "site-album-b53cb407fb1249e6e2a8",
+    "width": 1600,
+    "height": 1200,
+    "src": "/media/album-b53cb407fb1249e6e2a8-1600-23afea84480a.jpg",
+    "variants": [
+      {
+        "src": "/media/album-b53cb407fb1249e6e2a8-480-8101132d946d.jpg",
+        "width": 480
+      },
+      {
+        "src": "/media/album-b53cb407fb1249e6e2a8-1600-23afea84480a.jpg",
+        "width": 1600
+      }
+    ],
+    "alt": "חזית ארוכה של קשתות מוארות וצריח גבוה בשעת ערב",
+    "caption": "חזית ארוכה של קשתות מוארות וצריח גבוה בשעת ערב",
+    "author": "שם הצלם לא צוין",
+    "source": "https://photos.app.goo.gl/zgdjSyHAmB78Yfd19",
+    "license": "זכויות השימוש לפי אתר המקור",
+    "licenseUrl": "https://photos.app.goo.gl/zgdjSyHAmB78Yfd19",
+    "sizes": "(max-width: 56rem) 100vw, 60vw"
   }
 ]
