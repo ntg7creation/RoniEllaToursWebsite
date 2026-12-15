@@ -14,6 +14,29 @@ const start=(cwd,env)=>{
   children.push(child);return child;
 };
 const ready=async(url,child)=>{for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error(child.output);try{if((await fetch(url)).ok)return}catch{}await new Promise(r=>setTimeout(r,100));}throw Error('Not ready '+child.output)};
+async function checkNavigation(page, link, action) {
+  const path = await link.getAttribute('href');
+  const dataPath = path + '_.data';
+  const matches = request => new URL(request.url()).pathname === dataPath;
+  const requests = [];
+  const record = request => { if (matches(request)) requests.push(request); };
+  page.on('request', record);
+  try {
+    await link[action]();
+    // Hold the pointer or focus past React Router's intent delay.
+    await page.waitForTimeout(250);
+    assert.equal(requests.length, 0, 'Hover/focus must not fetch non-reusable data for ' + path);
+    const response = page.waitForResponse(r => matches(r.request()));
+    if (action === 'focus') await link.press('Enter');
+    else await link.click();
+    await page.waitForURL('http://127.0.0.1:4300' + path);
+    const data = await response;
+    assert.equal(requests.length, 1, 'One navigation data request for ' + path);
+    assert.ok(['static', 'cached'].includes(data.headers()['x-roniella-render']), path);
+  } finally {
+    page.off('request', record);
+  }
+}
 let browser;
 try{
   const api=start('back',{API_PORT:'4301',CONTENT_PROVIDER:'files',BACKEND_API_TOKEN:token});
@@ -72,6 +95,11 @@ try{
           await page.waitForTimeout(300);
           assert.equal(await page.locator('img').evaluateAll(images=>images.filter(image=>!image.complete||!image.naturalWidth).length),0,'Homepage photos load after scrolling');
           await page.screenshot({path:fileURLToPath(new URL('home-'+width+'.png',directory)),fullPage:true});
+          await checkNavigation(page, page.locator('.hero-actions a[href="/tours/"]'), 'hover');
+          await checkNavigation(page, page.locator('.tour-card .card-link').first(), 'focus');
+          if (width === 390) await page.locator('.mobile-menu summary').click();
+          const navigation = width === 390 ? '.mobile-menu' : '.desktop-nav';
+          await checkNavigation(page, page.locator(navigation + ' a[href="/about/"]'), 'hover');
         }
       }
       assert.deepEqual(errors,[]);await context.close();

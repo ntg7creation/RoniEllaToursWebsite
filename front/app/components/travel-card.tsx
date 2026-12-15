@@ -53,7 +53,7 @@ export function TravelCard({ page, summary, featured = false, prioritySizes }: {
           </p>
         )}
         <Heading>
-          <Link to={page.path} prefetch="intent">{title}</Link>
+          <Link to={page.path}>{title}</Link>
         </Heading>
         {facts.summary && <p className="card-description">{facts.summary}</p>}
         {tour && (guide || (!featured && facts.price)) && (
@@ -62,7 +62,7 @@ export function TravelCard({ page, summary, featured = false, prioritySizes }: {
             {!featured && facts.price && <div><dt>מחיר</dt><dd>{facts.price}</dd></div>}
           </dl>
         )}
-        <Link className="card-link" prefetch="intent" to={page.path} aria-label={`${action}: ${page.title}`}>
+        <Link className="card-link" to={page.path} aria-label={`${action}: ${page.title}`}>
           {action} <Arrow />
         </Link>
       </div>

@@ -179,7 +179,7 @@ export function EditorialHome({ page, content }: PageProps) {
           <h1>{copy(content, "home.hero.heading")}</h1>
           <p className="editorial-hero-description">{copy(content, "home.hero.description")}</p>
           <div className="hero-actions">
-            <Link className="editorial-button" to={paths.tours} prefetch="intent">
+            <Link className="editorial-button" to={paths.tours}>
               לראות את הטיולים <Arrow />
             </Link>
             <a className="hero-discover-link" href="#destinations">להכיר את היעדים שלנו <Arrow down /></a>
@@ -215,7 +215,7 @@ export function EditorialHome({ page, content }: PageProps) {
               <PagePhotograph page={destination} placeholder linked />
               <div className="destination-feature-copy">
                 <AdminManageButton pageId={destination.id} mode="settings" collection="destinationArchive">עריכת היעד, המועד והתמונה / Edit destination, dates and photo</AdminManageButton>
-                <div><p className="editorial-kicker"><bdi>{String(index + 1).padStart(2, '0')}</bdi> · {legacy ? copy(content, `home.${legacy}.kicker`) : 'היעדים שלנו'}</p><h3><Link to={destination.path} prefetch="intent">{destination.displayTitle ?? destination.title}</Link></h3></div>
+                <div><p className="editorial-kicker"><bdi>{String(index + 1).padStart(2, '0')}</bdi> · {legacy ? copy(content, `home.${legacy}.kicker`) : 'היעדים שלנו'}</p><h3><Link to={destination.path}>{destination.displayTitle ?? destination.title}</Link></h3></div>
                 <div><p>{details?.summary ?? (legacy ? copy(content, `home.${legacy}.body`) : '')}</p>{details?.dates && <p className="destination-date">מועד הנסיעה: <bdi>{details.dates}</bdi></p>}<Link to={destination.path} className="editorial-text-link">לגלות את היעד <Arrow /></Link></div>
               </div>
             </article>;

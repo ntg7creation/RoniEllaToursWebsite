@@ -82,9 +82,10 @@ export function SiteLayout({
         ),
       )
     : settings.navigation;
+  // Publication checks use no-store, so an intent prefetch would be repeated on click.
   const navigation = navigationLinks.map((link) => (
     <li key={link.path}>
-      <NavLink end={link.path === "/"} to={link.path} prefetch="intent">
+      <NavLink end={link.path === "/"} to={link.path}>
         {link.label}
       </NavLink>
     </li>
@@ -116,7 +117,7 @@ export function SiteLayout({
                   <path d="M7.5 3H4.4A1.4 1.4 0 0 0 3 4.5C3.8 13.4 10.6 20.2 19.5 21a1.4 1.4 0 0 0 1.5-1.4v-3.1l-5-2.1-2 2.2a16.6 16.6 0 0 1-6.6-6.6L9.6 8Z" />
                 </svg>
               </a>
-              <Link to={paths.contact} prefetch="intent" className="editorial-header-contact">
+              <Link to={paths.contact} className="editorial-header-contact">
                 בואו נדבר <Arrow />
               </Link>
             </>
@@ -145,7 +146,7 @@ export function SiteLayout({
                 {navigation}
                 {editorial && (
                   <li>
-                    <NavLink to={paths.contact} prefetch="intent">יצירת קשר <Arrow /></NavLink>
+                    <NavLink to={paths.contact}>יצירת קשר <Arrow /></NavLink>
                   </li>
                 )}
               </ul>
